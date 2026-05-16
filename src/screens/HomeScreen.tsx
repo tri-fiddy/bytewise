@@ -10,7 +10,7 @@ import { AmbientBackground } from "@/components/home/AmbientBackground";
 import { ElevatorRail } from "@/components/home/ElevatorRail";
 import { FloorCard } from "@/components/home/FloorCard";
 import { XPHeader } from "@/components/home/XPHeader";
-import { floors } from "@/features/home/floors.mock";
+import { getFloorsForProgress } from "@/features/progress/progression";
 import { useProgressStore } from "@/state/progressStore";
 import { colors, spacing, typography } from "@/theme";
 import { Floor } from "@/types/floor";
@@ -24,8 +24,10 @@ type Props = NativeStackScreenProps<RootStackParamList, "Home">;
 export function HomeScreen({ navigation }: Props) {
   const scrollY = useSharedValue(0);
   const listRef = useRef<Animated.FlatList<Floor>>(null);
-  const { xp, streak, setCurrentFloor } = useProgressStore();
-  const towerFloors = useMemo(() => [...floors].reverse(), []);
+  const progress = useProgressStore();
+  const { dailyGoalXp, dailyXp, setCurrentFloor, streak, unlockedAchievementIds, xp } = progress;
+  const floorsWithProgress = getFloorsForProgress(progress);
+  const towerFloors = useMemo(() => [...floorsWithProgress].reverse(), [floorsWithProgress]);
   const activeIndex = towerFloors.findIndex((floor) => floor.status === "active");
 
   const onScroll = useAnimatedScrollHandler({
@@ -56,7 +58,13 @@ export function HomeScreen({ navigation }: Props) {
   return (
     <View style={styles.screen}>
       <AmbientBackground />
-      <XPHeader xp={xp} streak={streak} />
+      <XPHeader
+        achievementCount={unlockedAchievementIds.length}
+        dailyGoalXp={dailyGoalXp}
+        dailyXp={dailyXp}
+        streak={streak}
+        xp={xp}
+      />
       <ElevatorRail count={towerFloors.length} itemHeight={ITEM_HEIGHT} scrollY={scrollY} />
 
       <AnimatedFlatList

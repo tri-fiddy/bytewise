@@ -19,6 +19,15 @@ export const shadows = {
     },
     default: { elevation: 14 }
   }),
+  glowGold: Platform.select({
+    ios: {
+      shadowColor: "#ffd36a",
+      shadowOpacity: 0.36,
+      shadowRadius: 28,
+      shadowOffset: { width: 0, height: 16 }
+    },
+    default: { elevation: 14 }
+  }),
   card: Platform.select({
     ios: {
       shadowColor: "#000",

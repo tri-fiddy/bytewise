@@ -5,8 +5,8 @@ import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
 import { AmbientBackground } from "@/components/home/AmbientBackground";
 import { RoomCarousel } from "@/components/rooms/RoomCarousel";
-import { floors } from "@/features/home/floors.mock";
-import { getRoomsForFloor } from "@/features/rooms/rooms.mock";
+import { getFloorForProgress, getRoomsForProgress } from "@/features/progress/progression";
+import { useProgressStore } from "@/state/progressStore";
 import { colors, radius, spacing, typography } from "@/theme";
 import { RootStackParamList } from "@/types/navigation";
 import { Room } from "@/types/room";
@@ -14,8 +14,9 @@ import { Room } from "@/types/room";
 type Props = NativeStackScreenProps<RootStackParamList, "Rooms">;
 
 export function RoomsScreen({ route, navigation }: Props) {
-  const floor = floors.find((item) => item.id === route.params.floorId) ?? floors[0];
-  const rooms = getRoomsForFloor(floor.id);
+  const progress = useProgressStore();
+  const floor = getFloorForProgress(route.params.floorId, progress);
+  const rooms = getRoomsForProgress(floor.id, progress);
 
   const handlePressRoom = (room: Room) => {
     navigation.navigate("RoomPreview", { roomId: room.id, floorId: floor.id });

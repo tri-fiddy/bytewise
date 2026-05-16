@@ -4,6 +4,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeIn, FadeInDown, FadeInUp } from "react-native-reanimated";
 
+import { AccuracyStats } from "@/components/results/AccuracyStats";
+import { RankBadge } from "@/components/results/RankBadge";
+import { XPExplosion } from "@/components/results/XPExplosion";
 import { QuestionProgressBar } from "@/features/questions/QuestionProgressBar";
 import { QuestionRenderer } from "@/features/questions/QuestionRenderer";
 import { useProgressStore } from "@/state/progressStore";
@@ -20,7 +23,11 @@ type Props = {
 };
 
 export function QuestionEngine({ questions, room, onExit }: Props) {
-  const awardRoomCompletion = useProgressStore((state) => state.awardRoomCompletion);
+  const completeRoom = useProgressStore((state) => state.completeRoom);
+  const streak = useProgressStore((state) => state.streak);
+  const dailyXp = useProgressStore((state) => state.dailyXp);
+  const dailyGoalXp = useProgressStore((state) => state.dailyGoalXp);
+  const achievementCount = useProgressStore((state) => state.unlockedAchievementIds.length);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [feedback, setFeedback] = useState<FeedbackState>("idle");
   const [selectedAnswerId, setSelectedAnswerId] = useState<string | undefined>();
@@ -48,7 +55,14 @@ export function QuestionEngine({ questions, room, onExit }: Props) {
 
   const handleContinue = () => {
     if (currentIndex >= questions.length - 1) {
-      awardRoomCompletion(earnedXp);
+      completeRoom({
+        floorId: room.floorId,
+        roomId: room.id,
+        xpEarned: earnedXp,
+        accuracy,
+        correctCount,
+        totalQuestions: questions.length
+      });
       setComplete(true);
       return;
     }
@@ -63,24 +77,21 @@ export function QuestionEngine({ questions, room, onExit }: Props) {
       <View style={styles.screen}>
         <Animated.View entering={FadeIn.duration(420)} style={styles.completeWrap}>
           <LinearGradient colors={gradients.activeCard} style={styles.completeCard}>
-            <View style={styles.completeIcon}>
-              <Ionicons color={colors.accent.gold} name="trophy" size={54} />
-            </View>
+            <RankBadge accuracy={accuracy} />
             <Text style={styles.completeKicker}>ROOM CLEARED</Text>
             <Text style={styles.completeTitle}>{room.title}</Text>
-            <View style={styles.resultGrid}>
-              <View style={styles.resultItem}>
-                <Text style={styles.resultValue}>{earnedXp}</Text>
-                <Text style={styles.resultLabel}>XP</Text>
-              </View>
-              <View style={styles.resultItem}>
-                <Text style={styles.resultValue}>{accuracy}%</Text>
-                <Text style={styles.resultLabel}>Accuracy</Text>
-              </View>
-              <View style={styles.resultItem}>
-                <Text style={styles.resultValue}>{correctCount}/{questions.length}</Text>
-                <Text style={styles.resultLabel}>Clean Hits</Text>
-              </View>
+            <XPExplosion xp={earnedXp} />
+            <AccuracyStats
+              accuracy={accuracy}
+              correctCount={correctCount}
+              dailyGoalXp={dailyGoalXp}
+              dailyXp={dailyXp}
+              streak={streak}
+              totalQuestions={questions.length}
+            />
+            <View style={styles.achievementPulse}>
+              <Ionicons color={colors.accent.emerald} name="ribbon" size={16} />
+              <Text style={styles.achievementText}>{achievementCount} achievement badges online</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onExit} style={styles.primaryCta}>
               <Text style={styles.primaryCtaText}>Return to Hallway</Text>
@@ -240,34 +251,23 @@ const styles = StyleSheet.create({
     padding: spacing.lg
   },
   completeCard: {
-    minHeight: 512,
+    minHeight: 640,
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border.bright,
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.xl,
+    gap: spacing.lg,
     ...shadows.glowPurple
   },
-  completeIcon: {
-    width: 112,
-    height: 112,
-    borderRadius: 34,
-    borderWidth: 1,
-    borderColor: colors.border.bright,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
   completeKicker: {
-    marginTop: spacing.xl,
     color: colors.accent.gold,
     fontSize: typography.size.caption,
     fontWeight: "900",
     letterSpacing: 0
   },
   completeTitle: {
-    marginTop: spacing.sm,
     color: colors.text.primary,
     fontSize: typography.size.hero,
     lineHeight: typography.lineHeight.hero,
@@ -275,40 +275,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     letterSpacing: 0
   },
-  resultGrid: {
-    width: "100%",
-    marginTop: spacing.xl,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: spacing.sm
-  },
-  resultItem: {
-    flex: 1,
-    minHeight: 88,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.soft,
-    backgroundColor: "rgba(255,255,255,0.075)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  resultValue: {
-    color: colors.text.primary,
-    fontSize: 21,
-    fontWeight: "900",
-    textAlign: "center",
-    letterSpacing: 0
-  },
-  resultLabel: {
-    marginTop: 3,
-    color: colors.text.muted,
-    fontSize: typography.size.caption,
-    fontWeight: "800",
-    textAlign: "center",
-    letterSpacing: 0
-  },
   primaryCta: {
-    marginTop: spacing["2xl"],
     height: 56,
     paddingHorizontal: spacing.xl,
     borderRadius: radius.pill,
@@ -321,6 +288,24 @@ const styles = StyleSheet.create({
   primaryCtaText: {
     color: colors.text.inverse,
     fontSize: typography.size.body,
+    fontWeight: "900",
+    letterSpacing: 0
+  },
+  achievementPulse: {
+    minHeight: 34,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: "rgba(53,242,164,0.36)",
+    backgroundColor: "rgba(53,242,164,0.1)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs
+  },
+  achievementText: {
+    color: colors.text.secondary,
+    fontSize: typography.size.caption,
     fontWeight: "900",
     letterSpacing: 0
   }

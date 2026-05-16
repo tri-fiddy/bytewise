@@ -7,17 +7,28 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { colors, gradients, radius, shadows, spacing, typography } from "@/theme";
 
 type Props = {
+  achievementCount: number;
+  dailyGoalXp: number;
+  dailyXp: number;
   xp: number;
   streak: number;
 };
 
-export function XPHeader({ xp, streak }: Props) {
+export function XPHeader({ achievementCount, dailyGoalXp, dailyXp, xp, streak }: Props) {
+  const dailyPercent = dailyGoalXp === 0 ? 0 : Math.round((dailyXp / dailyGoalXp) * 100);
+
   return (
     <SafeAreaView pointerEvents="box-none" style={styles.safeArea}>
       <Animated.View entering={FadeInDown.duration(520).springify()} style={styles.container}>
         <View>
           <Text style={styles.eyebrow}>BYTEWISE TOWER</Text>
           <Text style={styles.title}>Ascend your path</Text>
+          <View style={styles.goalRow}>
+            <View style={styles.goalTrack}>
+              <View style={[styles.goalFill, { width: `${Math.min(dailyPercent, 100)}%` }]} />
+            </View>
+            <Text style={styles.goalText}>{dailyPercent}% daily</Text>
+          </View>
         </View>
         <View style={styles.stats}>
           <LinearGradient colors={gradients.bluePurple} style={styles.statPill}>
@@ -27,6 +38,10 @@ export function XPHeader({ xp, streak }: Props) {
           <View style={styles.streakPill}>
             <Ionicons color={colors.accent.gold} name="flame" size={16} />
             <Text style={styles.streakText}>{streak}</Text>
+          </View>
+          <View style={styles.badgePill}>
+            <Ionicons color={colors.accent.emerald} name="ribbon" size={15} />
+            <Text style={styles.badgeText}>{achievementCount}</Text>
           </View>
         </View>
       </Animated.View>
@@ -71,7 +86,7 @@ const styles = StyleSheet.create({
   },
   stats: {
     alignItems: "flex-end",
-    gap: spacing.sm
+    gap: 6
   },
   statPill: {
     minWidth: 86,
@@ -106,6 +121,49 @@ const styles = StyleSheet.create({
     color: colors.text.primary,
     fontSize: typography.size.label,
     fontWeight: "900",
+    letterSpacing: 0
+  },
+  badgePill: {
+    minWidth: 58,
+    height: 30,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: "rgba(53,242,164,0.36)",
+    backgroundColor: "rgba(53,242,164,0.1)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5
+  },
+  badgeText: {
+    color: colors.text.primary,
+    fontSize: typography.size.label,
+    fontWeight: "900",
+    letterSpacing: 0
+  },
+  goalRow: {
+    marginTop: spacing.sm,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm
+  },
+  goalTrack: {
+    width: 96,
+    height: 7,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    overflow: "hidden"
+  },
+  goalFill: {
+    height: "100%",
+    borderRadius: radius.pill,
+    backgroundColor: colors.accent.emerald
+  },
+  goalText: {
+    color: colors.text.muted,
+    fontSize: typography.size.caption,
+    fontWeight: "800",
     letterSpacing: 0
   }
 });

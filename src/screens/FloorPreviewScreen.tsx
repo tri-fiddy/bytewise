@@ -6,14 +6,16 @@ import { EnterFloorButton } from "@/components/floor/EnterFloorButton";
 import { FloorHero } from "@/components/floor/FloorHero";
 import { LearningObjectives } from "@/components/floor/LearningObjectives";
 import { ProgressStats } from "@/components/floor/ProgressStats";
-import { floors } from "@/features/home/floors.mock";
+import { getFloorForProgress } from "@/features/progress/progression";
+import { useProgressStore } from "@/state/progressStore";
 import { colors } from "@/theme";
 import { RootStackParamList } from "@/types/navigation";
 
 type Props = NativeStackScreenProps<RootStackParamList, "FloorPreview">;
 
 export function FloorPreviewScreen({ route, navigation }: Props) {
-  const floor = floors.find((item) => item.id === route.params.floorId) ?? floors[0];
+  const progress = useProgressStore();
+  const floor = getFloorForProgress(route.params.floorId, progress);
 
   return (
     <View style={styles.screen}>
