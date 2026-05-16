@@ -65,7 +65,6 @@ export function getRoomsForProgress(floorId: string, progress: ProgressSnapshot)
 
   return rooms.map((room, index) => {
     const completed = completedRooms.has(room.id);
-    const roomResult = progress.roomResults[room.id];
     const previousRoomComplete = index === 0 || completedRooms.has(rooms[index - 1].id);
     const locked = floor.locked || (!completed && !previousRoomComplete);
     let status: RoomStatus = "available";
@@ -82,7 +81,7 @@ export function getRoomsForProgress(floorId: string, progress: ProgressSnapshot)
       ...room,
       status,
       progress: completed ? 1 : status === "active" ? room.progress : 0,
-      xpReward: roomResult?.bestXp ?? room.xpReward
+      xpReward: room.xpReward
     };
   });
 }

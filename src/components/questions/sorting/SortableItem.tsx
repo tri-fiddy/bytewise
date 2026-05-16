@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -12,34 +12,114 @@ import { colors, radius, spacing, typography } from "@/theme";
 import { SortableToken } from "@/types/question";
 
 type Props = {
-  index: number;
-  item: SortableToken;
+  activeDrag?: {
+    id: string;
+    startIndex: number;
+    targetIndex: number;
+  } | null;
   count: number;
   disabled?: boolean;
+  index: number;
+  item: SortableToken;
+  rowStep: number;
   validationState?: "idle" | "correct" | "wrong";
-  onMove: (fromIndex: number, direction: -1 | 1) => void;
+  onDragEnd: (itemId: string) => void;
+  onDragIntentEnd: () => void;
+  onDragIntentStart: () => void;
+  onDragMove: (itemId: string, targetIndex: number) => void;
+  onDragStart: (itemId: string, index: number) => void;
 };
 
-export function SortableItem({ index, item, count, disabled, validationState = "idle", onMove }: Props) {
+export function SortableItem({
+  activeDrag,
+  count,
+  disabled,
+  index,
+  item,
+  rowStep,
+  validationState = "idle",
+  onDragEnd,
+  onDragIntentEnd,
+  onDragIntentStart,
+  onDragMove,
+  onDragStart
+}: Props) {
+  const dragging = useSharedValue(0);
+  const lastTargetIndex = useSharedValue(index);
+  const settling = useSharedValue(0);
+  const startIndex = useSharedValue(index);
   const translateY = useSharedValue(0);
 
   const gesture = Gesture.Pan()
     .enabled(!disabled)
+    .activateAfterLongPress(120)
+    .onTouchesDown(() => {
+      runOnJS(onDragIntentStart)();
+    })
+    .onTouchesUp(() => {
+      runOnJS(onDragIntentEnd)();
+    })
+    .onTouchesCancelled(() => {
+      runOnJS(onDragIntentEnd)();
+    })
+    .onStart(() => {
+      dragging.value = 1;
+      startIndex.value = index;
+      lastTargetIndex.value = index;
+      runOnJS(onDragStart)(item.id, index);
+    })
     .onUpdate((event) => {
       translateY.value = event.translationY;
+      const targetIndex = Math.max(0, Math.min(count - 1, Math.round(startIndex.value + event.translationY / rowStep)));
+
+      if (targetIndex !== lastTargetIndex.value) {
+        lastTargetIndex.value = targetIndex;
+        runOnJS(onDragMove)(item.id, targetIndex);
+      }
     })
-    .onEnd((event) => {
-      if (event.translationY < -34 && index > 0) {
-        runOnJS(onMove)(index, -1);
-      }
-      if (event.translationY > 34 && index < count - 1) {
-        runOnJS(onMove)(index, 1);
-      }
-      translateY.value = withSpring(0, { damping: 15, stiffness: 230 });
+    .onFinalize(() => {
+      const targetOffset = (lastTargetIndex.value - startIndex.value) * rowStep;
+
+      dragging.value = 0;
+      settling.value = 1;
+      translateY.value = withSpring(targetOffset, { damping: 17, stiffness: 230 }, (finished) => {
+        if (!finished) {
+          return;
+        }
+
+        runOnJS(onDragEnd)(item.id);
+        translateY.value = 0;
+        settling.value = 0;
+      });
     });
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }]
+    opacity: dragging.value || settling.value ? 0.96 : 1,
+    transform: [
+      {
+        translateY: (() => {
+          if (dragging.value || settling.value) {
+            return translateY.value;
+          }
+
+          if (!activeDrag || activeDrag.id === item.id) {
+            return 0;
+          }
+
+          if (activeDrag.targetIndex > activeDrag.startIndex && index > activeDrag.startIndex && index <= activeDrag.targetIndex) {
+            return withSpring(-rowStep, { damping: 17, stiffness: 230 });
+          }
+
+          if (activeDrag.targetIndex < activeDrag.startIndex && index < activeDrag.startIndex && index >= activeDrag.targetIndex) {
+            return withSpring(rowStep, { damping: 17, stiffness: 230 });
+          }
+
+          return withSpring(0, { damping: 17, stiffness: 230 });
+        })()
+      },
+      { scale: withSpring(dragging.value || settling.value ? 1.035 : 1, { damping: 14, stiffness: 220 }) }
+    ],
+    zIndex: dragging.value || settling.value ? 20 : 0
   }));
 
   return (
@@ -49,14 +129,7 @@ export function SortableItem({ index, item, count, disabled, validationState = "
           <Ionicons color={colors.text.secondary} name="reorder-three" size={22} />
         </View>
         <Text style={styles.label}>{item.label}</Text>
-        <View style={styles.controls}>
-          <Pressable accessibilityRole="button" disabled={disabled || index === 0} onPress={() => onMove(index, -1)} style={styles.iconButton}>
-            <Ionicons color={disabled || index === 0 ? colors.text.muted : colors.text.primary} name="chevron-up" size={16} />
-          </Pressable>
-          <Pressable accessibilityRole="button" disabled={disabled || index === count - 1} onPress={() => onMove(index, 1)} style={styles.iconButton}>
-            <Ionicons color={disabled || index === count - 1 ? colors.text.muted : colors.text.primary} name="chevron-down" size={16} />
-          </Pressable>
-        </View>
+        <Ionicons color={colors.text.muted} name="hand-left" size={18} />
       </Animated.View>
     </GestureDetector>
   );
@@ -100,17 +173,5 @@ const styles = StyleSheet.create({
     lineHeight: typography.lineHeight.body,
     fontWeight: "800",
     letterSpacing: 0
-  },
-  controls: {
-    gap: 4
-  },
-  iconButton: {
-    width: 30,
-    height: 26,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border.soft,
-    alignItems: "center",
-    justifyContent: "center"
   }
 });

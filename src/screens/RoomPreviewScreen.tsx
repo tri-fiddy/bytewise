@@ -11,6 +11,8 @@ import { LessonRewards } from "@/components/lesson/LessonRewards";
 import { StartLessonButton } from "@/components/lesson/StartLessonButton";
 import { getRoomsForProgress } from "@/features/progress/progression";
 import { getQuestionsForRoom } from "@/features/questions/questions.mock";
+import { playHaptic } from "@/services/haptics";
+import { playSoundFx } from "@/services/soundFx";
 import { useProgressStore } from "@/state/progressStore";
 import { colors, gradients, radius, shadows, spacing, typography } from "@/theme";
 import { RootStackParamList } from "@/types/navigation";
@@ -29,12 +31,18 @@ export function RoomPreviewScreen({ route, navigation }: Props) {
     `Practice ${questionTypes.join(", ")} interactions.`
   ];
 
+  const handleBack = () => {
+    playHaptic("selection");
+    playSoundFx("tap");
+    navigation.goBack();
+  };
+
   return (
     <View style={styles.screen}>
       <AmbientBackground />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <Animated.View entering={FadeInDown.duration(420).springify()} style={styles.topBar}>
-          <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Pressable accessibilityRole="button" onPress={handleBack} style={styles.backButton}>
             <Ionicons color={colors.text.primary} name="chevron-back" size={22} />
           </Pressable>
           <DifficultyBadge difficulty={room.difficulty} />
@@ -57,7 +65,7 @@ export function RoomPreviewScreen({ route, navigation }: Props) {
         </Animated.View>
 
         <LessonObjectives objectives={objectives} />
-        <LessonRewards challengeCount={questions.length} estimatedDuration={room.estimatedDuration} xpReward={questions.reduce((sum, question) => sum + question.xpReward, 0)} />
+        <LessonRewards challengeCount={questions.length} estimatedDuration={room.estimatedDuration} xpReward={room.xpReward} />
         <StartLessonButton
           disabled={room.status === "locked"}
           onPress={() => navigation.navigate("Question", { roomId: room.id, floorId: room.floorId })}

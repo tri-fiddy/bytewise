@@ -6,6 +6,8 @@ import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { AmbientBackground } from "@/components/home/AmbientBackground";
 import { RoomCarousel } from "@/components/rooms/RoomCarousel";
 import { getFloorForProgress, getRoomsForProgress } from "@/features/progress/progression";
+import { playHaptic } from "@/services/haptics";
+import { playSoundFx } from "@/services/soundFx";
 import { useProgressStore } from "@/state/progressStore";
 import { colors, radius, spacing, typography } from "@/theme";
 import { RootStackParamList } from "@/types/navigation";
@@ -19,7 +21,15 @@ export function RoomsScreen({ route, navigation }: Props) {
   const rooms = getRoomsForProgress(floor.id, progress);
 
   const handlePressRoom = (room: Room) => {
+    playHaptic(room.status === "locked" ? "warning" : "softImpact");
+    playSoundFx(room.status === "locked" ? "wrong" : "tap");
     navigation.navigate("RoomPreview", { roomId: room.id, floorId: floor.id });
+  };
+
+  const handleBack = () => {
+    playHaptic("selection");
+    playSoundFx("tap");
+    navigation.goBack();
   };
 
   return (
@@ -27,7 +37,7 @@ export function RoomsScreen({ route, navigation }: Props) {
       <AmbientBackground />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <Animated.View entering={FadeInDown.duration(460).springify()} style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Pressable accessibilityRole="button" onPress={handleBack} style={styles.backButton}>
             <Ionicons color={colors.text.primary} name="chevron-back" size={22} />
           </Pressable>
           <View style={styles.headerCopy}>

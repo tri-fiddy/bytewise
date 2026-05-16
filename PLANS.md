@@ -440,34 +440,169 @@ Celebrate progress.
 
 ---
 
-# PHASE 10 — CONTENT PIPELINE
+# PHASE 10 — CORE RETENTION LOOP
 
 ## Goal
 
-Support scalable lesson authoring.
+Make lessons replayable, rewarding, and mastery-based before scaling content.
 
 ## Deliverables
 
-* JSON schemas
-* Validation
-* Remote syncing
-* CMS support
+* Daily streak tracking
+* Total XP tracking
+* Base XP per lesson
+* Accuracy-based XP scaling
+* Lesson completion requires all questions answered correctly
+* Missed questions are queued again at the end of the lesson
+* Missed questions are saved to a practice bank
+* Lesson attempt history
+* Daily goal tracking
 
 ---
 
-# PHASE 11 — POLISH PASS
+## Core Rules
+
+* A lesson is not complete until every question has been answered correctly.
+* Incorrect questions should reappear at the end of the active lesson attempt.
+* Missed questions should be persisted for future Training practice.
+* XP should be awarded from a consistent lesson result object, not directly inside UI components.
+* Streak progress should be updated from completed learning activity, not screen navigation.
+
+---
+
+## Core Architecture
+
+Create:
+
+```txt
+/features/progress
+  xpService.ts
+  streakService.ts
+  lessonAttemptService.ts
+  missedQuestionService.ts
+
+/state
+  progressStore.ts
+  practiceStore.ts
+```
+
+---
+
+## Lesson Attempt Flow
+
+Question lifecycle:
+
+1. Render current question
+2. Validate answer
+3. Record correctness
+4. If incorrect, add question to retry queue
+5. Continue through remaining questions
+6. Replay retry queue at the end
+7. Complete lesson only when all questions have been answered correctly
+8. Award XP, streak progress, and completion state
+
+---
+
+# PHASE 11 — APP TABS & TRAINING SURFACES
+
+## Goal
+
+Expand Bytewise from a single progression surface into a full learning loop.
+
+## Deliverables
+
+* Bottom tab navigation
+* Home tab
+* Training tab
+* Profile tab
+* Shared progress summary UI
+
+---
+
+## Tabs
+
+### Home
+
+Primary elevator/building progression experience.
+
+Features:
+
+* Floor stack
+* Room progression
+* XP and streak indicators
+* Current daily goal progress
+
+---
+
+### Training
+
+Practice and reinforcement hub.
+
+Features:
+
+* Practice previous mistakes
+* Daily challenges
+* Timed matching mode inspired by Match Madness
+* Weak-topic review
+* Replay completed lessons
+
+---
+
+### Profile
+
+Player progress and identity.
+
+Features:
+
+* Daily streak
+* Total XP
+* Accuracy history
+* Completed lessons
+* Badges / achievements
+
+---
+
+## Components
+
+Create:
+
+```txt
+/navigation
+  MainTabs.tsx
+
+/screens
+  TrainingScreen.tsx
+  ProfileScreen.tsx
+
+/components/training
+  MistakePracticeCard.tsx
+  DailyChallengeCard.tsx
+  TimedMatchCard.tsx
+
+/components/profile
+  StreakPanel.tsx
+  XPStatsPanel.tsx
+  AccuracyHistory.tsx
+```
+
+---
+
+# PHASE 12 — POLISH PASS
 
 ## Goals
 
 * Improve animations
 * Improve transitions
+* Ensure mobile view looks proper, that the navigation bar at the bottom only displays when it needs to (i.e. not during lessons)
+* Ensure Historian, navigation works appropriately when cancelling out of a lesson
+* Exit lesson confirmation
 * Add ambient effects
 * Add haptics
 * Add sound FX
 
 ---
 
-# PHASE 12 — PERFORMANCE OPTIMIZATION
+# PHASE 13 — PERFORMANCE OPTIMIZATION
 
 ## Goals
 
@@ -478,7 +613,7 @@ Support scalable lesson authoring.
 
 ---
 
-# PHASE 13 — LIVE OPS & RETENTION
+# PHASE 14 — LIVE OPS & RETENTION
 
 ## Features
 

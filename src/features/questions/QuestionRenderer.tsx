@@ -9,9 +9,10 @@ type Props = {
   question: Question;
   selectedOptionId?: string;
   onAnswer: (isCorrect: boolean, answerId?: string) => void;
+  onSortingDragActiveChange?: (active: boolean) => void;
 };
 
-export function QuestionRenderer({ disabled, isAnswered, question, selectedOptionId, onAnswer }: Props) {
+export function QuestionRenderer({ disabled, isAnswered, question, selectedOptionId, onAnswer, onSortingDragActiveChange }: Props) {
   switch (question.type) {
     case "multiple-choice":
       return (
@@ -26,7 +27,15 @@ export function QuestionRenderer({ disabled, isAnswered, question, selectedOptio
     case "matching":
       return <MatchingQuestion disabled={disabled} isAnswered={isAnswered} question={question} onAnswer={onAnswer} />;
     case "sorting":
-      return <SortingQuestion disabled={disabled} isAnswered={isAnswered} question={question} onAnswer={onAnswer} />;
+      return (
+        <SortingQuestion
+          disabled={disabled}
+          isAnswered={isAnswered}
+          question={question}
+          onAnswer={onAnswer}
+          onDragActiveChange={onSortingDragActiveChange}
+        />
+      );
     default:
       return null;
   }

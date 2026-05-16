@@ -11,6 +11,8 @@ import { ElevatorRail } from "@/components/home/ElevatorRail";
 import { FloorCard } from "@/components/home/FloorCard";
 import { XPHeader } from "@/components/home/XPHeader";
 import { getFloorsForProgress } from "@/features/progress/progression";
+import { playHaptic } from "@/services/haptics";
+import { playSoundFx } from "@/services/soundFx";
 import { useProgressStore } from "@/state/progressStore";
 import { colors, spacing, typography } from "@/theme";
 import { Floor } from "@/types/floor";
@@ -38,9 +40,13 @@ export function HomeScreen({ navigation }: Props) {
 
   const handlePress = (floor: Floor) => {
     if (floor.locked) {
+      playHaptic("warning");
+      playSoundFx("wrong");
       return;
     }
 
+    playHaptic("softImpact");
+    playSoundFx("tap");
     setCurrentFloor(floor.id);
     navigation.navigate("FloorPreview", { floorId: floor.id });
   };

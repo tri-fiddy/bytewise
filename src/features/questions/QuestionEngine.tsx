@@ -1,14 +1,36 @@
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, Vibration, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import Animated, { FadeIn, FadeInDown, FadeInUp } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming
+} from "react-native-reanimated";
 
 import { AccuracyStats } from "@/components/results/AccuracyStats";
 import { RankBadge } from "@/components/results/RankBadge";
 import { XPExplosion } from "@/components/results/XPExplosion";
+import {
+  advanceLessonAttempt,
+  answerCurrentQuestion,
+  createLessonAttempt,
+  getCurrentAttemptQuestion,
+  getLessonResult,
+  getMasteryProgress,
+  isLessonAttemptComplete,
+  LessonResult
+} from "@/features/progress/lessonAttemptService";
 import { QuestionProgressBar } from "@/features/questions/QuestionProgressBar";
 import { QuestionRenderer } from "@/features/questions/QuestionRenderer";
+import { playHaptic } from "@/services/haptics";
+import { playSoundFx } from "@/services/soundFx";
+import { usePracticeStore } from "@/state/practiceStore";
 import { useProgressStore } from "@/state/progressStore";
 import { colors, gradients, radius, shadows, spacing, typography } from "@/theme";
 import { Question } from "@/types/question";
@@ -19,24 +41,52 @@ type FeedbackState = "idle" | "correct" | "wrong";
 type Props = {
   questions: Question[];
   room: Room;
+  onComplete?: () => void;
   onExit: () => void;
+  onRequestExit?: () => void;
 };
 
-export function QuestionEngine({ questions, room, onExit }: Props) {
+export function QuestionEngine({ questions, room, onComplete, onExit, onRequestExit }: Props) {
   const completeRoom = useProgressStore((state) => state.completeRoom);
+  const recordMissedQuestions = usePracticeStore((state) => state.recordMissedQuestions);
   const streak = useProgressStore((state) => state.streak);
   const dailyXp = useProgressStore((state) => state.dailyXp);
   const dailyGoalXp = useProgressStore((state) => state.dailyGoalXp);
   const achievementCount = useProgressStore((state) => state.unlockedAchievementIds.length);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [attempt, setAttempt] = useState(() => createLessonAttempt(room, questions));
   const [feedback, setFeedback] = useState<FeedbackState>("idle");
   const [selectedAnswerId, setSelectedAnswerId] = useState<string | undefined>();
-  const [earnedXp, setEarnedXp] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
+  const [result, setResult] = useState<LessonResult | null>(null);
   const [complete, setComplete] = useState(false);
+  const [sortingDragActive, setSortingDragActive] = useState(false);
+  const feedbackFlash = useSharedValue(0);
 
-  const currentQuestion = questions[currentIndex];
-  const accuracy = questions.length === 0 ? 0 : Math.round((correctCount / questions.length) * 100);
+  const currentQuestion = getCurrentAttemptQuestion(attempt);
+  const masteryProgress = getMasteryProgress(attempt);
+  const accuracy = result?.accuracy ?? (questions.length === 0 ? 0 : Math.round((attempt.firstAttemptCorrectQuestionIds.length / questions.length) * 100));
+  const earnedXp = result?.xpEarned ?? 0;
+  const correctCount = result?.correctCount ?? masteryProgress.current;
+  const retryCount = new Set([
+    ...attempt.retryQuestionIds,
+    ...attempt.pendingQuestionIds.filter((questionId) => attempt.missedQuestionIds.includes(questionId))
+  ]).size;
+  const questionTransitionKey = `${currentQuestion?.id ?? "complete"}:${attempt.totalAnswers}:${attempt.pendingQuestionIds.length}`;
+
+  useEffect(() => {
+    if (feedback === "idle") {
+      feedbackFlash.value = 0;
+      return;
+    }
+
+    feedbackFlash.value = withSequence(
+      withTiming(1, { duration: 120 }),
+      withTiming(0, { duration: 520 })
+    );
+  }, [feedback, feedbackFlash]);
+
+  const feedbackFlashStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(feedbackFlash.value, [0, 1], [0, feedback === "correct" ? 0.22 : 0.16])
+  }));
 
   const handleAnswer = (isCorrect: boolean, answerId?: string) => {
     if (feedback !== "idle" || complete) {
@@ -45,31 +95,46 @@ export function QuestionEngine({ questions, room, onExit }: Props) {
 
     setSelectedAnswerId(answerId);
     setFeedback(isCorrect ? "correct" : "wrong");
-    Vibration.vibrate(isCorrect ? 35 : [0, 35, 30, 35]);
+    playHaptic(isCorrect ? "success" : "error");
+    playSoundFx(isCorrect ? "correct" : "wrong");
 
-    if (isCorrect && currentQuestion) {
-      setEarnedXp((value) => value + currentQuestion.xpReward);
-      setCorrectCount((value) => value + 1);
-    }
+    setAttempt((currentAttempt) => answerCurrentQuestion(currentAttempt, isCorrect));
   };
 
   const handleContinue = () => {
-    if (currentIndex >= questions.length - 1) {
-      completeRoom({
-        floorId: room.floorId,
-        roomId: room.id,
-        xpEarned: earnedXp,
-        accuracy,
-        correctCount,
-        totalQuestions: questions.length
-      });
+    playHaptic("selection");
+    playSoundFx("tap");
+
+    const nextAttempt = advanceLessonAttempt(attempt);
+
+    if (isLessonAttemptComplete(nextAttempt)) {
+      const lessonResult = getLessonResult(nextAttempt, room);
+      completeRoom(lessonResult);
+      recordMissedQuestions(lessonResult.missedQuestions);
+      setAttempt(nextAttempt);
+      setResult(lessonResult);
       setComplete(true);
+      onComplete?.();
+      playHaptic("success");
+      playSoundFx("complete");
       return;
     }
 
-    setCurrentIndex((value) => value + 1);
+    setAttempt(nextAttempt);
     setFeedback("idle");
     setSelectedAnswerId(undefined);
+  };
+
+  const handleRequestExit = () => {
+    playHaptic("selection");
+    playSoundFx("tap");
+    (onRequestExit ?? onExit)();
+  };
+
+  const handleFinishedExit = () => {
+    playHaptic("selection");
+    playSoundFx("tap");
+    onExit();
   };
 
   if (!currentQuestion || complete) {
@@ -81,6 +146,14 @@ export function QuestionEngine({ questions, room, onExit }: Props) {
             <Text style={styles.completeKicker}>ROOM CLEARED</Text>
             <Text style={styles.completeTitle}>{room.title}</Text>
             <XPExplosion xp={earnedXp} />
+            {result ? (
+              <View style={styles.xpBreakdown}>
+                <Text style={styles.xpBreakdownText}>
+                  {result.xpBreakdown.baseXp} base XP x {result.xpBreakdown.multiplier.toFixed(2)}
+                  {result.xpBreakdown.perfectBonus > 0 ? ` + ${result.xpBreakdown.perfectBonus} perfect bonus` : ""}
+                </Text>
+              </View>
+            ) : null}
             <AccuracyStats
               accuracy={accuracy}
               correctCount={correctCount}
@@ -93,7 +166,7 @@ export function QuestionEngine({ questions, room, onExit }: Props) {
               <Ionicons color={colors.accent.emerald} name="ribbon" size={16} />
               <Text style={styles.achievementText}>{achievementCount} achievement badges online</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={onExit} style={styles.primaryCta}>
+            <Pressable accessibilityRole="button" onPress={handleFinishedExit} style={styles.primaryCta}>
               <Text style={styles.primaryCtaText}>Return to Hallway</Text>
               <Ionicons color={colors.text.inverse} name="arrow-forward" size={18} />
             </Pressable>
@@ -105,9 +178,19 @@ export function QuestionEngine({ questions, room, onExit }: Props) {
 
   return (
     <View style={styles.screen}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      {feedback !== "idle" ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.feedbackFlash,
+            feedback === "correct" ? styles.correctFlash : styles.wrongFlash,
+            feedbackFlashStyle
+          ]}
+        />
+      ) : null}
+      <ScrollView scrollEnabled={!sortingDragActive} showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <Animated.View entering={FadeInDown.duration(360).springify()} style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={onExit} style={styles.iconButton}>
+          <Pressable accessibilityRole="button" onPress={handleRequestExit} style={styles.iconButton}>
             <Ionicons color={colors.text.primary} name="close" size={21} />
           </Pressable>
           <View style={styles.headerCopy}>
@@ -116,15 +199,22 @@ export function QuestionEngine({ questions, room, onExit }: Props) {
           </View>
         </Animated.View>
 
-        <QuestionProgressBar currentIndex={currentIndex} total={questions.length} />
+        <QuestionProgressBar currentIndex={masteryProgress.current} total={masteryProgress.total} />
+        {retryCount > 0 ? (
+          <Animated.View entering={FadeInUp.duration(260).springify()} style={styles.retryStrip}>
+            <Ionicons color={colors.accent.gold} name="refresh" size={16} />
+            <Text style={styles.retryText}>{retryCount} missed challenge{retryCount === 1 ? "" : "s"} queued for mastery</Text>
+          </Animated.View>
+        ) : null}
 
-        <Animated.View key={currentQuestion.id} entering={FadeInUp.duration(360).springify()} style={styles.questionPanel}>
+        <Animated.View key={questionTransitionKey} entering={FadeInUp.duration(360).springify()} style={styles.questionPanel}>
           <QuestionRenderer
             disabled={feedback !== "idle"}
             isAnswered={feedback !== "idle"}
             question={currentQuestion}
             selectedOptionId={selectedAnswerId}
             onAnswer={handleAnswer}
+            onSortingDragActiveChange={setSortingDragActive}
           />
         </Animated.View>
 
@@ -132,11 +222,13 @@ export function QuestionEngine({ questions, room, onExit }: Props) {
           <Animated.View entering={FadeInUp.duration(260).springify()} style={[styles.feedbackPanel, feedback === "correct" ? styles.correctPanel : styles.wrongPanel]}>
             <View style={styles.feedbackTop}>
               <Ionicons color={feedback === "correct" ? colors.accent.emerald : colors.accent.danger} name={feedback === "correct" ? "sparkles" : "refresh"} size={22} />
-              <Text style={styles.feedbackTitle}>{feedback === "correct" ? `+${currentQuestion.xpReward} XP synced` : "Signal mismatch"}</Text>
+              <Text style={styles.feedbackTitle}>{feedback === "correct" ? "Challenge mastered" : "Queued for retry"}</Text>
             </View>
             {currentQuestion.explanation ? <Text style={styles.feedbackCopy}>{currentQuestion.explanation}</Text> : null}
             <Pressable accessibilityRole="button" onPress={handleContinue} style={styles.continueButton}>
-              <Text style={styles.continueText}>{currentIndex >= questions.length - 1 ? "Finish Room" : "Continue"}</Text>
+              <Text style={styles.continueText}>
+                {attempt.pendingQuestionIds.length <= 1 && attempt.retryQuestionIds.length === 0 ? "Finish Room" : "Continue"}
+              </Text>
               <Ionicons color={colors.text.inverse} name="arrow-forward" size={18} />
             </Pressable>
           </Animated.View>
@@ -149,6 +241,15 @@ export function QuestionEngine({ questions, room, onExit }: Props) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1
+  },
+  feedbackFlash: {
+    ...StyleSheet.absoluteFillObject
+  },
+  correctFlash: {
+    backgroundColor: colors.accent.emerald
+  },
+  wrongFlash: {
+    backgroundColor: colors.accent.danger
   },
   content: {
     paddingHorizontal: spacing.lg,
@@ -195,6 +296,24 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.07)",
     padding: spacing.lg,
     ...shadows.card
+  },
+  retryStrip: {
+    minHeight: 42,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: "rgba(255,211,106,0.34)",
+    backgroundColor: "rgba(255,211,106,0.1)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md
+  },
+  retryText: {
+    color: colors.text.secondary,
+    fontSize: typography.size.caption,
+    fontWeight: "900",
+    letterSpacing: 0
   },
   feedbackPanel: {
     borderRadius: radius.xl,
@@ -271,6 +390,25 @@ const styles = StyleSheet.create({
     color: colors.text.primary,
     fontSize: typography.size.hero,
     lineHeight: typography.lineHeight.hero,
+    fontWeight: "900",
+    textAlign: "center",
+    letterSpacing: 0
+  },
+  xpBreakdown: {
+    marginTop: -spacing.sm,
+    marginBottom: spacing.sm,
+    minHeight: 34,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border.soft,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing.md
+  },
+  xpBreakdownText: {
+    color: colors.text.secondary,
+    fontSize: typography.size.caption,
     fontWeight: "900",
     textAlign: "center",
     letterSpacing: 0

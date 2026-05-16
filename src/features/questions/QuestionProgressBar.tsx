@@ -9,7 +9,8 @@ type Props = {
 };
 
 export function QuestionProgressBar({ currentIndex, total }: Props) {
-  const progress = total === 0 ? 0 : (currentIndex + 1) / total;
+  const visibleCount = Math.min(currentIndex + 1, total);
+  const progress = total === 0 ? 0 : visibleCount / total;
   const fillStyle = useAnimatedStyle(() => ({
     width: withTiming(`${Math.round(progress * 100)}%`, { duration: 260 })
   }));
@@ -18,7 +19,7 @@ export function QuestionProgressBar({ currentIndex, total }: Props) {
     <View style={styles.wrap}>
       <View style={styles.copyRow}>
         <Text style={styles.label}>Challenge</Text>
-        <Text style={styles.count}>{Math.min(currentIndex + 1, total)} / {total}</Text>
+        <Text style={styles.count}>{visibleCount} / {total}</Text>
       </View>
       <View style={styles.track}>
         <Animated.View style={[styles.fill, fillStyle]} />

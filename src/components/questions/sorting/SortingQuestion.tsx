@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeInUp } from "react-native-reanimated";
+import Animated, { FadeInUp, LinearTransition } from "react-native-reanimated";
 
 import { SortableItem } from "@/components/questions/sorting/SortableItem";
+import { playHaptic } from "@/services/haptics";
 import { colors, radius, spacing, typography } from "@/theme";
 import { SortingQuestion as SortingQuestionType } from "@/types/question";
 
@@ -12,16 +13,57 @@ type Props = {
   disabled?: boolean;
   isAnswered?: boolean;
   onAnswer: (isCorrect: boolean) => void;
+  onDragActiveChange?: (active: boolean) => void;
 };
 
-export function SortingQuestion({ question, disabled, isAnswered, onAnswer }: Props) {
+const ROW_STEP = 70;
+const ROW_LAYOUT_TRANSITION = LinearTransition.springify().damping(17).stiffness(230);
+
+type DragState = {
+  id: string;
+  startIndex: number;
+  targetIndex: number;
+};
+
+export function SortingQuestion({ question, disabled, isAnswered, onAnswer, onDragActiveChange }: Props) {
   const initialOrder = useMemo(() => [...question.tokens].reverse(), [question.tokens]);
   const [order, setOrder] = useState(initialOrder);
+  const [activeDrag, setActiveDrag] = useState<DragState | null>(null);
+  const dragStateRef = useRef<DragState | null>(null);
 
-  const moveItem = (fromIndex: number, direction: -1 | 1) => {
+  const moveItemToIndex = (itemId: string, targetIndex: number) => {
+    const dragState = dragStateRef.current;
+    if (!dragState || dragState.id !== itemId || dragState.targetIndex === targetIndex) {
+      return;
+    }
+
+    const boundedTargetIndex = Math.max(0, Math.min(order.length - 1, targetIndex));
+    const nextDragState = { ...dragState, targetIndex: boundedTargetIndex };
+
+    dragStateRef.current = nextDragState;
+    setActiveDrag(nextDragState);
+    playHaptic("selection");
+  };
+
+  const startDrag = (itemId: string, index: number) => {
+    const nextDragState = { id: itemId, startIndex: index, targetIndex: index };
+    dragStateRef.current = nextDragState;
+    setActiveDrag(nextDragState);
+    onDragActiveChange?.(true);
+    playHaptic("softImpact");
+  };
+
+  const endDrag = (itemId: string) => {
+    if (dragStateRef.current?.id !== itemId) {
+      return;
+    }
+
+    const { targetIndex } = dragStateRef.current;
+
     setOrder((current) => {
-      const targetIndex = fromIndex + direction;
-      if (targetIndex < 0 || targetIndex >= current.length) {
+      const fromIndex = current.findIndex((item) => item.id === itemId);
+
+      if (fromIndex === -1 || fromIndex === targetIndex) {
         return current;
       }
 
@@ -30,6 +72,11 @@ export function SortingQuestion({ question, disabled, isAnswered, onAnswer }: Pr
       next.splice(targetIndex, 0, item);
       return next;
     });
+
+    dragStateRef.current = null;
+    setActiveDrag(null);
+    onDragActiveChange?.(false);
+    playHaptic("selection");
   };
 
   const isCorrect = order.every((item, index) => question.correctOrder[index] === item.id);
@@ -39,16 +86,32 @@ export function SortingQuestion({ question, disabled, isAnswered, onAnswer }: Pr
       <View style={styles.list}>
         {order.map((item, index) => {
           const validationState = !isAnswered ? "idle" : question.correctOrder[index] === item.id ? "correct" : "wrong";
+          const isActiveDragItem = activeDrag?.id === item.id;
 
           return (
-            <Animated.View key={item.id} entering={FadeInUp.delay(index * 60).duration(320).springify()}>
+            <Animated.View
+              key={item.id}
+              entering={FadeInUp.delay(index * 60).duration(320).springify()}
+              layout={activeDrag ? undefined : ROW_LAYOUT_TRANSITION}
+              style={isActiveDragItem && styles.activeRow}
+            >
               <SortableItem
+                activeDrag={activeDrag}
                 count={order.length}
                 disabled={disabled || isAnswered}
                 index={index}
                 item={item}
+                rowStep={ROW_STEP}
                 validationState={validationState}
-                onMove={moveItem}
+                onDragEnd={endDrag}
+                onDragIntentEnd={() => {
+                  if (!dragStateRef.current) {
+                    onDragActiveChange?.(false);
+                  }
+                }}
+                onDragIntentStart={() => onDragActiveChange?.(true)}
+                onDragMove={moveItemToIndex}
+                onDragStart={startDrag}
               />
             </Animated.View>
           );
@@ -74,6 +137,9 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: spacing.sm
+  },
+  activeRow: {
+    zIndex: 10
   },
   checkButton: {
     height: 52,

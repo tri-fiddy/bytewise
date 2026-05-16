@@ -94,6 +94,29 @@ Visual inspiration:
 
 ---
 
+## 4. Retention Loop
+
+The core loop should be:
+
+1. Start lesson
+2. Answer challenges
+3. Retry missed questions
+4. Complete with mastery
+5. Earn XP and streak progress
+6. Save missed questions for practice
+7. Return to Home or Training
+
+The app should reward daily learning behavior through:
+
+* Daily streaks
+* Total XP
+* Accuracy-based XP scaling
+* Daily goals
+* Mistake review
+* Practice modes
+
+---
+
 # Technical Stack
 
 ## Framework
@@ -164,6 +187,11 @@ Questions should be fully data-driven.
     /rooms
     /questions
     /progress
+    /training
+    /profile
+    /streaks
+    /xp
+    /practice
   /animations
   /theme
   /hooks
@@ -244,6 +272,7 @@ Features:
 * Progress indicators
 * Locked/unlocked floors
 * XP/streak indicators
+* Current daily goal progress
 * Ambient animated background
 
 Gestures:
@@ -343,6 +372,40 @@ Question flow should feel like:
 
 ---
 
+## 6. Training Screen
+
+Purpose:
+
+* Reinforce previous mistakes
+* Provide daily practice loops
+* Host fast mini-game modes
+
+Features:
+
+* Practice previous mistakes
+* Daily challenges
+* Timed matching mode inspired by Match Madness
+* Weak-topic review
+* Replay completed lessons
+
+---
+
+## 7. Profile Screen
+
+Purpose:
+
+* Show player identity and long-term progress
+
+Features:
+
+* Daily streak
+* Total XP
+* Accuracy history
+* Completed lessons
+* Badges / achievements
+
+---
+
 # Question Types
 
 ## Multiple Choice
@@ -383,6 +446,22 @@ Features:
 * Rearrange code blocks
 * Syntax highlighting
 * Runtime previews
+
+---
+
+# Mastery-Based Lesson Completion
+
+Lessons should require mastery, not just completion.
+
+Rules:
+
+* Users cannot finish a lesson until all questions are answered correctly.
+* Incorrect questions are re-queued at the end of the active lesson attempt.
+* Missed questions are persisted for later Training practice.
+* Base XP belongs to the lesson.
+* Final XP should scale with accuracy and lesson performance.
+* Daily streak progress should be updated from completed learning activity.
+* UI components should not own mastery logic; question flow belongs in hooks, stores, services, or feature modules.
 
 ---
 

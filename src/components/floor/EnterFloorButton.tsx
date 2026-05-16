@@ -7,6 +7,8 @@ import Animated, {
   withSpring
 } from "react-native-reanimated";
 
+import { playHaptic } from "@/services/haptics";
+import { playSoundFx } from "@/services/soundFx";
 import { colors, gradients, radius, shadows, spacing, typography } from "@/theme";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -22,11 +24,17 @@ export function EnterFloorButton({ disabled, onPress }: Props) {
     transform: [{ scale: 1 - press.value * 0.035 }]
   }));
 
+  const handlePress = () => {
+    playHaptic("softImpact");
+    playSoundFx("tap");
+    onPress();
+  };
+
   return (
     <AnimatedPressable
       accessibilityRole="button"
       disabled={disabled}
-      onPress={onPress}
+      onPress={handlePress}
       onPressIn={() => {
         press.value = withSpring(1, { damping: 12, stiffness: 260 });
       }}
