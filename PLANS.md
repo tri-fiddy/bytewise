@@ -368,16 +368,17 @@ Implement reusable question systems.
 /components/questions/matching
   MatchingQuestion.tsx
   MatchNode.tsx
-  MatchLine.tsx
 ```
 
 ---
 
 ## Features
 
-* Drag connections
-* Animated lines
-* Validation states
+* Connect pairs
+* Prefilled randomized left and right columns
+* Instant pair validation
+* First wrong pair retries
+* Second wrong pair fails the question
 
 ---
 

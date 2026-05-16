@@ -331,7 +331,7 @@ Purpose:
 Rules:
 
 * One question per screen
-* Immediate feedback
+* Immediate feedback for why the answer was right or wrong
 * Minimal cognitive overload
 * Extremely responsive transitions
 
@@ -360,9 +360,9 @@ Features:
 
 Features:
 
-* Drag lines
 * Connect pairs
-* Animated validation
+* Left column and right column for the matching will be prefilled and randomized
+* Instant validation on if the pair was correct or not. If it's wrong, try again. If it's wrong a second time, fail the question for the user.
 
 ---
 
@@ -373,16 +373,6 @@ Features:
 * Drag-and-drop reorder
 * Snap animations
 * Auto-spacing
-
----
-
-## Fill in the Blank (Future)
-
-Features:
-
-* Token selection
-* Typing mode
-* Hybrid keyboard interactions
 
 ---
 

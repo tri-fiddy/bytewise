@@ -1,10 +1,15 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import Animated, { FadeInUp } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
 import { AmbientBackground } from "@/components/home/AmbientBackground";
+import { DifficultyBadge } from "@/components/lesson/DifficultyBadge";
+import { LessonObjectives } from "@/components/lesson/LessonObjectives";
+import { LessonRewards } from "@/components/lesson/LessonRewards";
+import { StartLessonButton } from "@/components/lesson/StartLessonButton";
+import { getQuestionsForRoom } from "@/features/questions/questions.mock";
 import { getRoomsForFloor } from "@/features/rooms/rooms.mock";
 import { colors, gradients, radius, shadows, spacing, typography } from "@/theme";
 import { RootStackParamList } from "@/types/navigation";
@@ -14,14 +19,24 @@ type Props = NativeStackScreenProps<RootStackParamList, "RoomPreview">;
 export function RoomPreviewScreen({ route, navigation }: Props) {
   const rooms = getRoomsForFloor(route.params.floorId);
   const room = rooms.find((item) => item.id === route.params.roomId) ?? rooms[0];
+  const questions = getQuestionsForRoom(room.id);
+  const questionTypes = Array.from(new Set(questions.map((question) => question.type.replace(/-/g, " "))));
+  const objectives = [
+    room.objective,
+    `Clear ${questions.length} fast challenge${questions.length === 1 ? "" : "s"} with instant feedback.`,
+    `Practice ${questionTypes.join(", ")} interactions.`
+  ];
 
   return (
     <View style={styles.screen}>
       <AmbientBackground />
-      <View style={styles.content}>
-        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons color={colors.text.primary} name="chevron-back" size={22} />
-        </Pressable>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <Animated.View entering={FadeInDown.duration(420).springify()} style={styles.topBar}>
+          <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Ionicons color={colors.text.primary} name="chevron-back" size={22} />
+          </Pressable>
+          <DifficultyBadge difficulty={room.difficulty} />
+        </Animated.View>
 
         <Animated.View entering={FadeInUp.duration(480).springify()} style={styles.cardShell}>
           <LinearGradient colors={gradients.activeCard} style={styles.card}>
@@ -32,26 +47,20 @@ export function RoomPreviewScreen({ route, navigation }: Props) {
             <Text style={styles.title}>{room.title}</Text>
             <Text style={styles.subtitle}>{room.objective}</Text>
 
-            <View style={styles.stats}>
-              <Text style={styles.stat}>{room.challengeCount} challenges</Text>
-              <Text style={styles.stat}>{room.xpReward} XP</Text>
-              <Text style={styles.stat}>{room.estimatedDuration}</Text>
+            <View style={styles.readiness}>
+              <View style={styles.readinessPulse} />
+              <Text style={styles.readinessText}>{room.status === "locked" ? "Access sealed" : "Ready to enter"}</Text>
             </View>
-
-            <Pressable
-              accessibilityRole="button"
-              disabled={room.status === "locked"}
-              onPress={() => navigation.navigate("Question", { roomId: room.id, floorId: room.floorId })}
-              style={[styles.cta, room.status === "locked" && styles.ctaDisabled]}
-            >
-              <Text style={[styles.ctaText, room.status === "locked" && styles.disabledText]}>
-                {room.status === "locked" ? "Locked" : "Start Room"}
-              </Text>
-              <Ionicons color={room.status === "locked" ? colors.text.muted : colors.text.inverse} name="arrow-forward" size={19} />
-            </Pressable>
           </LinearGradient>
         </Animated.View>
-      </View>
+
+        <LessonObjectives objectives={objectives} />
+        <LessonRewards challengeCount={questions.length} estimatedDuration={room.estimatedDuration} xpReward={questions.reduce((sum, question) => sum + question.xpReward, 0)} />
+        <StartLessonButton
+          disabled={room.status === "locked"}
+          onPress={() => navigation.navigate("Question", { roomId: room.id, floorId: room.floorId })}
+        />
+      </ScrollView>
     </View>
   );
 }
@@ -62,15 +71,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background.midnight
   },
   content: {
-    flex: 1,
     padding: spacing.lg,
     paddingTop: 56,
-    justifyContent: "center"
+    paddingBottom: spacing["3xl"],
+    gap: spacing.lg
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between"
   },
   backButton: {
-    position: "absolute",
-    left: spacing.lg,
-    top: 56,
     width: 46,
     height: 46,
     borderRadius: radius.pill,
@@ -78,15 +89,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border.soft,
     backgroundColor: "rgba(255,255,255,0.08)",
     alignItems: "center",
-    justifyContent: "center",
-    zIndex: 2
+    justifyContent: "center"
   },
   cardShell: {
     borderRadius: radius.xl,
     ...shadows.glowPurple
   },
   card: {
-    minHeight: 482,
+    minHeight: 430,
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border.bright,
@@ -129,46 +139,28 @@ const styles = StyleSheet.create({
     textAlign: "center",
     letterSpacing: 0
   },
-  stats: {
+  readiness: {
     marginTop: spacing.xl,
     flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: spacing.sm
-  },
-  stat: {
-    overflow: "hidden",
+    alignItems: "center",
+    gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border.soft,
+    backgroundColor: "rgba(255,255,255,0.08)"
+  },
+  readinessPulse: {
+    width: 9,
+    height: 9,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accent.emerald
+  },
+  readinessText: {
     color: colors.text.secondary,
     fontSize: typography.size.caption,
     fontWeight: "800",
     letterSpacing: 0
-  },
-  cta: {
-    marginTop: spacing["2xl"],
-    height: 56,
-    minWidth: 178,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent.electric,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm
-  },
-  ctaDisabled: {
-    backgroundColor: "rgba(255,255,255,0.08)"
-  },
-  ctaText: {
-    color: colors.text.inverse,
-    fontSize: typography.size.body,
-    fontWeight: "900",
-    letterSpacing: 0
-  },
-  disabledText: {
-    color: colors.text.muted
   }
 });
