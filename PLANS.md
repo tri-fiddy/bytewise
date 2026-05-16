@@ -1,0 +1,519 @@
+# PLANS.md
+
+# Bytewise Development Roadmap
+
+This document defines the implementation order for Bytewise.
+
+The philosophy:
+
+1. Build scaffolding first
+2. Add navigation
+3. Add visual polish
+4. Add interactions
+5. Add progression systems
+6. Add content systems
+7. Optimize performance
+
+---
+
+# PHASE 1 — FOUNDATION SETUP
+
+## Goal
+
+Create the baseline React Native architecture.
+
+## Tasks
+
+### 1. Initialize Project
+
+```bash
+npx create-expo-app bytewise
+```
+
+Install:
+
+```bash
+expo install react-native-reanimated
+expo install react-native-gesture-handler
+expo install react-native-screens
+expo install react-native-safe-area-context
+npm install @react-navigation/native
+npm install @react-navigation/native-stack
+npm install zustand
+npm install nativewind
+npm install moti
+```
+
+---
+
+### 2. Configure TypeScript
+
+Requirements:
+
+* Strict mode enabled
+* Absolute imports
+* Shared types folder
+
+---
+
+### 3. Configure Theme System
+
+Create:
+
+```txt
+/theme
+  colors.ts
+  spacing.ts
+  typography.ts
+  shadows.ts
+```
+
+Initial goals:
+
+* Dark theme
+* Consistent spacing
+* Reusable gradients
+* Glow presets
+
+---
+
+### 4. Setup Navigation
+
+Create:
+
+```txt
+/navigation
+  RootNavigator.tsx
+  HomeStack.tsx
+```
+
+Initial screens:
+
+* HomeScreen
+* FloorPreviewScreen
+* RoomsScreen
+* RoomPreviewScreen
+* QuestionScreen
+
+---
+
+# PHASE 2 — HOME SCREEN SCAFFOLD
+
+## Goal
+
+Build the Elevator Menu experience.
+
+## Deliverables
+
+* Vertical floor list
+* Animated elevator rail
+* Floor cards
+* Progress states
+* Locked states
+
+---
+
+## Components
+
+Create:
+
+```txt
+/components/home
+  ElevatorRail.tsx
+  FloorCard.tsx
+  FloorProgressIndicator.tsx
+  XPHeader.tsx
+```
+
+---
+
+## Features
+
+### Floor Card
+
+Must contain:
+
+* Floor number
+* Floor title
+* Subtitle
+* Completion state
+* Thumbnail art
+* Lock state
+
+---
+
+### Interactions
+
+* Tap animation
+* Hover scale (tablet/web)
+* Glow pulse on unlocked floor
+* Smooth scrolling
+
+---
+
+## Technical Requirements
+
+Use:
+
+* FlatList
+* Reanimated scroll tracking
+* Snap effects
+
+---
+
+# PHASE 3 — FLOOR PREVIEW SCAFFOLD
+
+## Goal
+
+Create immersive transition into a floor.
+
+## Deliverables
+
+* Hero artwork
+* Learning objectives
+* Estimated completion
+* Progress metrics
+* CTA button
+
+---
+
+## Components
+
+```txt
+/components/floor
+  FloorHero.tsx
+  LearningObjectives.tsx
+  ProgressStats.tsx
+  EnterFloorButton.tsx
+```
+
+---
+
+## Animations
+
+* Elevator door opening
+* Hero image fade-up
+* Stats stagger animation
+
+---
+
+# PHASE 4 — ROOMS / LESSON MENU
+
+## Goal
+
+Build horizontal room browsing.
+
+## Deliverables
+
+* Swipeable room cards
+* Snap scrolling
+* Active card focus
+* Progress paths
+
+---
+
+## Components
+
+```txt
+/components/rooms
+  RoomCarousel.tsx
+  RoomCard.tsx
+  RoomPathConnector.tsx
+```
+
+---
+
+## Interactions
+
+Focused room:
+
+* Scale 1.0
+* Full opacity
+* Bright glow
+
+Non-focused room:
+
+* Slightly smaller
+* Reduced opacity
+
+---
+
+## Technical Requirements
+
+Use:
+
+* Reanimated carousel logic
+* Gesture Handler
+* Shared animated values
+
+---
+
+# PHASE 5 — ROOM PREVIEW
+
+## Goal
+
+Prepare player before entering lesson.
+
+## Deliverables
+
+* Objectives panel
+* Rewards panel
+* Difficulty indicator
+* Start lesson CTA
+
+---
+
+## Components
+
+```txt
+/components/lesson
+  LessonObjectives.tsx
+  LessonRewards.tsx
+  DifficultyBadge.tsx
+  StartLessonButton.tsx
+```
+
+---
+
+# PHASE 6 — QUESTION SCAFFOLD
+
+## Goal
+
+Create reusable question engine shell.
+
+## Deliverables
+
+* Question layout
+* Progress bar
+* Navigation logic
+* Feedback states
+* Result handling
+
+---
+
+## Core Architecture
+
+Create:
+
+```txt
+/features/questions
+  QuestionEngine.tsx
+  QuestionRenderer.tsx
+  QuestionProgressBar.tsx
+```
+
+---
+
+## Data Model
+
+```ts
+interface Question {
+  id: string;
+  type: QuestionType;
+  prompt: string;
+  explanation?: string;
+  xpReward: number;
+}
+```
+
+---
+
+## Flow
+
+Question lifecycle:
+
+1. Render question
+2. Await interaction
+3. Validate
+4. Show feedback
+5. Animate transition
+6. Load next question
+
+---
+
+# PHASE 7 — QUESTION TYPES
+
+## Goal
+
+Implement reusable question systems.
+
+---
+
+# 7A — Multiple Choice
+
+## Components
+
+```txt
+/components/questions/multiple-choice
+  MultipleChoiceQuestion.tsx
+  AnswerButton.tsx
+```
+
+---
+
+## Features
+
+* Instant feedback
+* Correct/wrong states
+* Haptic response
+* XP popup
+
+---
+
+# 7B — Matching Questions
+
+## Components
+
+```txt
+/components/questions/matching
+  MatchingQuestion.tsx
+  MatchNode.tsx
+  MatchLine.tsx
+```
+
+---
+
+## Features
+
+* Drag connections
+* Animated lines
+* Validation states
+
+---
+
+# 7C — Sort Order Questions
+
+## Components
+
+```txt
+/components/questions/sorting
+  SortingQuestion.tsx
+  SortableItem.tsx
+```
+
+---
+
+## Features
+
+* Drag and reorder
+* Snap physics
+* Auto validation
+
+---
+
+# PHASE 8 — LESSON COMPLETION FLOW
+
+## Goal
+
+Celebrate progress.
+
+## Deliverables
+
+* XP animation
+* Rank screen
+* Accuracy stats
+* Continue CTA
+
+---
+
+## Components
+
+```txt
+/components/results
+  XPExplosion.tsx
+  AccuracyStats.tsx
+  RankBadge.tsx
+```
+
+---
+
+# PHASE 9 — PROGRESSION SYSTEMS
+
+## Features
+
+* XP
+* Streaks
+* Unlocking floors
+* Achievement badges
+* Daily goals
+
+---
+
+# PHASE 10 — CONTENT PIPELINE
+
+## Goal
+
+Support scalable lesson authoring.
+
+## Deliverables
+
+* JSON schemas
+* Validation
+* Remote syncing
+* CMS support
+
+---
+
+# PHASE 11 — POLISH PASS
+
+## Goals
+
+* Improve animations
+* Improve transitions
+* Add ambient effects
+* Add haptics
+* Add sound FX
+
+---
+
+# PHASE 12 — PERFORMANCE OPTIMIZATION
+
+## Goals
+
+* Eliminate frame drops
+* Optimize gestures
+* Reduce rerenders
+* Improve startup speed
+
+---
+
+# PHASE 13 — LIVE OPS & RETENTION
+
+## Features
+
+* Daily quests
+* Events
+* Leaderboards
+* Social progression
+* Friend streaks
+
+---
+
+# Future Enhancements
+
+## AI Features
+
+* Adaptive question generation
+* Personalized learning paths
+* AI tutor assistant
+* Dynamic difficulty
+
+---
+
+## Visual Enhancements
+
+* Animated backgrounds
+* Dynamic lighting
+* Particle FX
+* Interactive buildings
+* Elevator transitions
+
+---
+
+## Advanced Learning Types
+
+* Typing challenges
+* Code debugging
+* Architecture diagrams
+* Timed blitz modes
+* Boss battle assessments
