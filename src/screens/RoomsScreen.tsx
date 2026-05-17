@@ -60,8 +60,8 @@ export function RoomsScreen({ route, navigation }: Props) {
           </View>
           <View style={styles.panelDivider} />
           <View>
-            <Text style={styles.panelLabel}>Reward</Text>
-            <Text style={styles.panelValue}>{floor.xpReward}</Text>
+            <Text style={styles.panelLabel}>Streak</Text>
+            <Text style={styles.panelValue}>Daily</Text>
           </View>
         </Animated.View>
 

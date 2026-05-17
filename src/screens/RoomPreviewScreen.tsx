@@ -73,7 +73,7 @@ export function RoomPreviewScreen({ route, navigation }: Props) {
         </Animated.View>
 
         <LessonObjectives objectives={objectives} />
-        <LessonRewards challengeCount={questions.length} estimatedDuration={room.estimatedDuration} xpReward={room.xpReward} />
+        <LessonRewards challengeCount={questions.length} estimatedDuration={room.estimatedDuration} />
         <StartLessonButton
           disabled={room.status === "locked"}
           onPress={handleStartLesson}

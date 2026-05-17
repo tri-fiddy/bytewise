@@ -10,7 +10,7 @@ import { useShallow } from "zustand/react/shallow";
 import { AmbientBackground } from "@/components/home/AmbientBackground";
 import { ElevatorRail } from "@/components/home/ElevatorRail";
 import { FloorCard } from "@/components/home/FloorCard";
-import { XPHeader } from "@/components/home/XPHeader";
+import { StreakHeader } from "@/components/home/StreakHeader";
 import { getFloorsForProgress } from "@/features/progress/progression";
 import { useProgressSnapshot } from "@/hooks/useProgressSnapshot";
 import { playHaptic } from "@/services/haptics";
@@ -53,13 +53,10 @@ export function HomeScreen({ navigation }: Props) {
   const maxScrollY = useSharedValue(1);
   const listRef = useRef<Animated.FlatList<Floor>>(null);
   const progress = useProgressSnapshot();
-  const { achievementCount, dailyGoalXp, dailyXp, streak, xp } = useProgressStore(
+  const { lastLearningDate, streak } = useProgressStore(
     useShallow((state) => ({
-      achievementCount: state.unlockedAchievementIds.length,
-      dailyGoalXp: state.dailyGoalXp,
-      dailyXp: state.dailyXp,
-      streak: state.streak,
-      xp: state.xp
+      lastLearningDate: state.lastLearningDate,
+      streak: state.streak
     }))
   );
   const setCurrentFloor = useProgressStore((state) => state.setCurrentFloor);
@@ -110,13 +107,7 @@ export function HomeScreen({ navigation }: Props) {
   return (
     <View style={styles.screen}>
       <AmbientBackground />
-      <XPHeader
-        achievementCount={achievementCount}
-        dailyGoalXp={dailyGoalXp}
-        dailyXp={dailyXp}
-        streak={streak}
-        xp={xp}
-      />
+      <StreakHeader lastLearningDate={lastLearningDate} streak={streak} />
       <ElevatorRail count={towerFloors.length} maxScrollY={maxScrollY} scrollY={scrollY} />
 
       <AnimatedFlatList

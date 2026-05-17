@@ -3,7 +3,6 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 
 import { HomeStack } from "@/navigation/HomeStack";
-import { ProfileScreen } from "@/screens/ProfileScreen";
 import { TrainingScreen } from "@/screens/TrainingScreen";
 import { colors, radius, spacing, typography } from "@/theme";
 import type { MainTabParamList } from "@/types/navigation";
@@ -12,8 +11,7 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const tabIcons = {
   HomeTab: "business",
-  Training: "barbell",
-  Profile: "person-circle"
+  Training: "barbell"
 } as const;
 
 export function MainTabs() {
@@ -49,7 +47,6 @@ export function MainTabs() {
     >
       <Tab.Screen name="HomeTab" component={HomeStack} options={{ tabBarLabel: "Home" }} />
       <Tab.Screen name="Training" component={TrainingScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
 }

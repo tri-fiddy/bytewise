@@ -27,6 +27,33 @@ The core navigation metaphor:
 
 ---
 
+# Development Philosophy
+
+Bytewise should be built in layers: first make the experience navigable and delightful, then make every visible promise real for the user.
+
+The implementation order should generally be:
+
+1. Build scaffolding first
+2. Add navigation
+3. Add visual polish
+4. Add interactions
+5. Add progression systems
+6. Add content systems
+7. Optimize performance
+8. Replace mock/demo behavior with durable user-backed systems
+
+Every feature should graduate through three stages:
+
+* **Scaffolded:** the screen, component, or flow exists and communicates the intended experience.
+* **Interactive:** the user can perform the core action locally with responsive feedback.
+* **Durable:** the action is persisted, user-scoped, recoverable after restart, and reflected in streak-aware surfaces.
+
+Do not let polished UI imply a completed system when the backend/user logic is still missing. If a feature is frontend-only, mock-backed, or local-session-only, name that clearly in docs and plans.
+
+The product goal is not just to show progress. It is to make progress feel earned, remembered, and consequential.
+
+---
+
 # Core Product Principles
 
 ## 1. Mobile-First
@@ -58,7 +85,6 @@ Players should feel:
 
 Every completed room should:
 
-* Grant XP
 * Increase streaks
 * Unlock animations
 * Advance visual progression
@@ -102,18 +128,15 @@ The core loop should be:
 2. Answer challenges
 3. Retry missed questions
 4. Complete with mastery
-5. Earn XP and streak progress
+5. Earn streak progress
 6. Save missed questions for practice
 7. Return to Home or Training
 
 The app should reward daily learning behavior through:
 
 * Daily streaks
-* Total XP
-* Accuracy-based XP scaling
-* Daily goals
-* Mistake review
-* Practice modes
+* Streak-safe daily goals
+* Clear feedback when today's streak is already protected
 
 ---
 
@@ -165,6 +188,14 @@ Later:
 
 * Supabase or custom backend
 
+Backend work should prioritize:
+
+* User-scoped streak persistence
+* App restart recovery for streak state
+* Offline/failure-aware state handling
+* Deterministic guest/demo bootstrap data
+* Clear repository/service boundaries before UI consumption
+
 ## Content Structure
 
 JSON-driven lesson definitions.
@@ -188,9 +219,7 @@ Questions should be fully data-driven.
     /questions
     /progress
     /training
-    /profile
     /streaks
-    /xp
     /practice
   /animations
   /theme
@@ -271,7 +300,7 @@ Features:
 * Animated elevator rail
 * Progress indicators
 * Locked/unlocked floors
-* XP/streak indicators
+* Streak indicators
 * Current daily goal progress
 * Ambient animated background
 
@@ -344,7 +373,6 @@ Features:
 
 * Objectives
 * Question count
-* XP rewards
 * Difficulty
 * Estimated time
 * Start button
@@ -390,22 +418,6 @@ Features:
 
 ---
 
-## 7. Profile Screen
-
-Purpose:
-
-* Show player identity and long-term progress
-
-Features:
-
-* Daily streak
-* Total XP
-* Accuracy history
-* Completed lessons
-* Badges / achievements
-
----
-
 # Question Types
 
 ## Multiple Choice
@@ -437,15 +449,6 @@ Features:
 * Snap animations
 * Auto-spacing
 
----
-
-## Code Ordering (Future)
-
-Features:
-
-* Rearrange code blocks
-* Syntax highlighting
-* Runtime previews
 
 ---
 
@@ -458,8 +461,6 @@ Rules:
 * Users cannot finish a lesson until all questions are answered correctly.
 * Incorrect questions are re-queued at the end of the active lesson attempt.
 * Missed questions are persisted for later Training practice.
-* Base XP belongs to the lesson.
-* Final XP should scale with accuracy and lesson performance.
 * Daily streak progress should be updated from completed learning activity.
 * UI components should not own mastery logic; question flow belongs in hooks, stores, services, or feature modules.
 
@@ -507,6 +508,28 @@ Business logic belongs in:
 * stores
 * services
 * feature modules
+
+Screens should render state and trigger user intent. They should not own mastery rules, streak updates, or backend persistence.
+
+Use repository/service boundaries for user data:
+
+* Repositories load and persist user-scoped records.
+* Services apply product rules such as lesson completion, streaks, and missed-question updates.
+* Stores hydrate UI state and expose focused actions to screens/components.
+
+---
+
+## Mock vs Real Feature Policy
+
+Mock data is acceptable for scaffolding visual systems, but production-facing behavior should not depend on hidden mock state.
+
+Treat these as incomplete until they are user-scoped and persisted:
+
+* Streaks
+
+Point-based progression, profile identity, badges, broad live ops, and achievement systems are out of scope for the simplified streak-first product. Do not add new point/profile surfaces unless the roadmap explicitly reintroduces them.
+
+When extending a feature, prefer making one loop real end-to-end over adding more decorative surfaces. A completed loop means: user action, validation, feedback, persisted result, hydration on restart, and visible reflection in the relevant surfaces.
 
 ---
 

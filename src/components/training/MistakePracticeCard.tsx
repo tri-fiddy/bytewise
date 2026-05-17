@@ -7,11 +7,13 @@ import { colors, gradients, radius, shadows, spacing, typography } from "@/theme
 
 type Props = {
   missedCount: number;
+  sessionCount: number;
   topPrompt?: string;
+  onPress: () => void;
 };
 
-export function MistakePracticeCard({ missedCount, topPrompt }: Props) {
-  const empty = missedCount === 0;
+export function MistakePracticeCard({ missedCount, sessionCount, topPrompt, onPress }: Props) {
+  const empty = sessionCount === 0;
 
   return (
     <Animated.View entering={FadeInUp.duration(420).springify()} style={styles.shell}>
@@ -29,8 +31,8 @@ export function MistakePracticeCard({ missedCount, topPrompt }: Props) {
         <Text style={styles.prompt} numberOfLines={2}>
           {topPrompt ?? "All recent rooms are clean."}
         </Text>
-        <Pressable accessibilityRole="button" disabled={empty} style={[styles.button, empty && styles.buttonDisabled]}>
-          <Text style={[styles.buttonText, empty && styles.buttonTextDisabled]}>{empty ? "No misses" : "Practice"}</Text>
+        <Pressable accessibilityRole="button" disabled={empty} onPress={onPress} style={[styles.button, empty && styles.buttonDisabled]}>
+          <Text style={[styles.buttonText, empty && styles.buttonTextDisabled]}>{empty ? "No misses" : `Practice ${sessionCount}`}</Text>
           <Ionicons color={empty ? colors.text.muted : colors.text.inverse} name="arrow-forward" size={18} />
         </Pressable>
       </LinearGradient>

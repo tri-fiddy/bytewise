@@ -81,8 +81,7 @@ export function getRoomsForProgress(floorId: string, progress: ProgressSnapshot)
     return {
       ...room,
       status,
-      progress: completed ? 1 : status === "active" ? room.progress : 0,
-      xpReward: room.xpReward
+      progress: completed ? 1 : status === "active" ? room.progress : 0
     };
   });
 }

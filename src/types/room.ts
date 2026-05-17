@@ -9,7 +9,6 @@ export type Room = {
   objective: string;
   status: RoomStatus;
   progress: number;
-  xpReward: number;
   estimatedDuration: string;
   challengeCount: number;
   difficulty: "Primer" | "Core" | "Stretch" | "Boss";

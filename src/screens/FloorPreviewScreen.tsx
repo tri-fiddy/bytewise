@@ -9,6 +9,8 @@ import { LearningObjectives } from "@/components/floor/LearningObjectives";
 import { ProgressStats } from "@/components/floor/ProgressStats";
 import { getFloorForProgress } from "@/features/progress/progression";
 import { useProgressSnapshot } from "@/hooks/useProgressSnapshot";
+import { playHaptic } from "@/services/haptics";
+import { playSoundFx } from "@/services/soundFx";
 import { colors } from "@/theme";
 import { RootStackParamList } from "@/types/navigation";
 
@@ -17,7 +19,14 @@ type Props = NativeStackScreenProps<RootStackParamList, "FloorPreview">;
 export function FloorPreviewScreen({ route, navigation }: Props) {
   const progress = useProgressSnapshot();
   const floor = useMemo(() => getFloorForProgress(route.params.floorId, progress), [progress, route.params.floorId]);
-  const handleBack = useCallback(() => navigation.goBack(), [navigation]);
+  const handleBack = useCallback(() => {
+    playHaptic("selection");
+    playSoundFx("tap");
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "Home" }]
+    });
+  }, [navigation]);
   const handleEnterFloor = useCallback(() => {
     navigation.navigate("Rooms", { floorId: floor.id });
   }, [floor.id, navigation]);

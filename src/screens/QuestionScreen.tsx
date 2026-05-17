@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import type { NavigationAction } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import { AmbientBackground } from "@/components/home/AmbientBackground";
@@ -16,7 +15,6 @@ type Props = NativeStackScreenProps<RootStackParamList, "Question">;
 
 export function QuestionScreen({ route, navigation }: Props) {
   const [showExitConfirmation, setShowExitConfirmation] = useState(false);
-  const [pendingAction, setPendingAction] = useState<NavigationAction | undefined>();
   const [lessonComplete, setLessonComplete] = useState(false);
   const exitConfirmedRef = useRef(false);
   const progress = useProgressSnapshot();
@@ -31,7 +29,6 @@ export function QuestionScreen({ route, navigation }: Props) {
       }
 
       event.preventDefault();
-      setPendingAction(event.data.action);
       setShowExitConfirmation(true);
     });
 
@@ -39,25 +36,25 @@ export function QuestionScreen({ route, navigation }: Props) {
   }, [lessonComplete, navigation]);
 
   const returnToRooms = useCallback(() => {
-    navigation.navigate("Rooms", { floorId: route.params.floorId });
+    navigation.reset({
+      index: 2,
+      routes: [
+        { name: "Home" },
+        { name: "FloorPreview", params: { floorId: route.params.floorId } },
+        { name: "Rooms", params: { floorId: route.params.floorId } }
+      ]
+    });
   }, [navigation, route.params.floorId]);
 
   const requestExit = useCallback(() => {
-    setPendingAction(undefined);
     setShowExitConfirmation(true);
   }, []);
 
   const confirmExit = useCallback(() => {
     exitConfirmedRef.current = true;
     setShowExitConfirmation(false);
-
-    if (pendingAction) {
-      navigation.dispatch(pendingAction);
-      return;
-    }
-
     returnToRooms();
-  }, [navigation, pendingAction, returnToRooms]);
+  }, [returnToRooms]);
 
   const handleLessonComplete = useCallback(() => {
     setLessonComplete(true);

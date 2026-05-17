@@ -11,5 +11,4 @@ export type RootStackParamList = HomeStackParamList;
 export type MainTabParamList = {
   HomeTab: undefined;
   Training: undefined;
-  Profile: undefined;
 };

@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeInUp, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeInUp } from "react-native-reanimated";
 
 import { SortableItem } from "@/components/questions/sorting/SortableItem";
 import { playHaptic } from "@/services/haptics";
@@ -17,7 +17,6 @@ type Props = {
 };
 
 const ROW_STEP = 70;
-const ROW_LAYOUT_TRANSITION = LinearTransition.springify().damping(17).stiffness(230);
 
 type DragState = {
   id: string;
@@ -25,19 +24,49 @@ type DragState = {
   targetIndex: number;
 };
 
+function moveTokenToIndex(current: SortingQuestionType["tokens"], itemId: string, targetIndex: number) {
+  const fromIndex = current.findIndex((item) => item.id === itemId);
+
+  if (fromIndex === -1 || fromIndex === targetIndex) {
+    return current;
+  }
+
+  const next = [...current];
+  const [item] = next.splice(fromIndex, 1);
+  next.splice(targetIndex, 0, item);
+  return next;
+}
+
 export function SortingQuestion({ question, disabled, isAnswered, onAnswer, onDragActiveChange }: Props) {
   const initialOrder = useMemo(() => [...question.tokens].reverse(), [question.tokens]);
   const [order, setOrder] = useState(initialOrder);
   const [activeDrag, setActiveDrag] = useState<DragState | null>(null);
   const dragStateRef = useRef<DragState | null>(null);
+  const orderRef = useRef(initialOrder);
+
+  useEffect(() => {
+    orderRef.current = initialOrder;
+    setOrder(initialOrder);
+    setActiveDrag(null);
+    dragStateRef.current = null;
+    onDragActiveChange?.(false);
+    // Reset only when the learner reaches a different sorting challenge.
+    // The current visual order must survive feedback renders before submit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question.id]);
 
   const moveItemToIndex = useCallback((itemId: string, targetIndex: number) => {
     const dragState = dragStateRef.current;
-    if (!dragState || dragState.id !== itemId || dragState.targetIndex === targetIndex) {
+    if (!dragState || dragState.id !== itemId) {
       return;
     }
 
     const boundedTargetIndex = Math.max(0, Math.min(order.length - 1, targetIndex));
+
+    if (dragState.targetIndex === boundedTargetIndex) {
+      return;
+    }
+
     const nextDragState = { ...dragState, targetIndex: boundedTargetIndex };
 
     dragStateRef.current = nextDragState;
@@ -53,31 +82,22 @@ export function SortingQuestion({ question, disabled, isAnswered, onAnswer, onDr
     playHaptic("softImpact");
   }, [onDragActiveChange]);
 
-  const endDrag = useCallback((itemId: string) => {
-    if (dragStateRef.current?.id !== itemId) {
+  const endDrag = useCallback((itemId: string, targetIndex: number) => {
+    const dragState = dragStateRef.current;
+    if (dragState?.id !== itemId) {
       return;
     }
 
-    const { targetIndex } = dragStateRef.current;
+    const boundedTargetIndex = Math.max(0, Math.min(order.length - 1, targetIndex));
+    const nextOrder = moveTokenToIndex(orderRef.current, itemId, boundedTargetIndex);
 
-    setOrder((current) => {
-      const fromIndex = current.findIndex((item) => item.id === itemId);
-
-      if (fromIndex === -1 || fromIndex === targetIndex) {
-        return current;
-      }
-
-      const next = [...current];
-      const [item] = next.splice(fromIndex, 1);
-      next.splice(targetIndex, 0, item);
-      return next;
-    });
-
+    orderRef.current = nextOrder;
+    setOrder(nextOrder);
     dragStateRef.current = null;
     setActiveDrag(null);
     onDragActiveChange?.(false);
     playHaptic("selection");
-  }, [onDragActiveChange]);
+  }, [onDragActiveChange, order.length]);
 
   const handleDragIntentEnd = useCallback(() => {
     if (!dragStateRef.current) {
@@ -89,11 +109,12 @@ export function SortingQuestion({ question, disabled, isAnswered, onAnswer, onDr
     onDragActiveChange?.(true);
   }, [onDragActiveChange]);
 
-  const isCorrect = order.every((item, index) => question.correctOrder[index] === item.id);
-
   const handleCheckOrder = useCallback(() => {
-    onAnswer(isCorrect);
-  }, [isCorrect, onAnswer]);
+    const submittedOrder = orderRef.current;
+    const submittedOrderIsCorrect = submittedOrder.every((item, index) => question.correctOrder[index] === item.id);
+
+    onAnswer(submittedOrderIsCorrect);
+  }, [onAnswer, question.correctOrder]);
 
   return (
     <View style={styles.stack}>
@@ -106,7 +127,6 @@ export function SortingQuestion({ question, disabled, isAnswered, onAnswer, onDr
             <Animated.View
               key={item.id}
               entering={FadeInUp.delay(index * 60).duration(320).springify()}
-              layout={activeDrag ? undefined : ROW_LAYOUT_TRANSITION}
               style={isActiveDragItem && styles.activeRow}
             >
               <SortableItem

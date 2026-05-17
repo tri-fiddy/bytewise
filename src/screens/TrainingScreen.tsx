@@ -1,48 +1,115 @@
-import { useMemo } from "react";
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useShallow } from "zustand/react/shallow";
 
-import { DailyQuestStack } from "@/components/liveops/DailyQuestStack";
-import { LiveEventBanner } from "@/components/liveops/LiveEventBanner";
 import { DailyChallengeCard } from "@/components/training/DailyChallengeCard";
 import { MistakePracticeCard } from "@/components/training/MistakePracticeCard";
-import { TimedMatchCard } from "@/components/training/TimedMatchCard";
 import { AmbientBackground } from "@/components/home/AmbientBackground";
-import { getDailyQuestProgress, getLiveEventProgress } from "@/features/liveops/liveOpsSelectors";
+import { getQuestionsForRoom } from "@/features/questions/questions.mock";
+import { QuestionEngine } from "@/features/questions/QuestionEngine";
+import { playHaptic } from "@/services/haptics";
+import { playSoundFx } from "@/services/soundFx";
 import { usePracticeStore } from "@/state/practiceStore";
 import { useProgressStore } from "@/state/progressStore";
-import { colors, radius, shadows, spacing, typography } from "@/theme";
+import { colors, radius, spacing, typography } from "@/theme";
+import type { Question } from "@/types/question";
+import type { Room } from "@/types/room";
+
+const MAX_MISTAKE_PRACTICE_QUESTIONS = 10;
+
+type PracticeSession = {
+  id: string;
+  questions: Question[];
+  recordIds: string[];
+  room: Room;
+};
 
 export function TrainingScreen() {
-  const { width } = useWindowDimensions();
-  const { dailyGoalXp, dailyXp, roomResults, streak, xp } = useProgressStore(
+  const [practiceSession, setPracticeSession] = useState<PracticeSession | null>(null);
+  const { lastLearningDate, streak } = useProgressStore(
     useShallow((state) => ({
-      dailyGoalXp: state.dailyGoalXp,
-      dailyXp: state.dailyXp,
-      roomResults: state.roomResults,
-      xp: state.xp,
+      lastLearningDate: state.lastLearningDate,
       streak: state.streak
     }))
   );
   const missedQuestionMap = usePracticeStore((state) => state.missedQuestions);
+  const clearMissedQuestions = usePracticeStore((state) => state.clearMissedQuestions);
   const sortedMisses = useMemo(
     () => Object.values(missedQuestionMap).sort((first, second) => second.lastMissedAt.localeCompare(first.lastMissedAt)),
     [missedQuestionMap]
   );
-  const liveOpsInput = useMemo(() => ({
-    dailyXp,
-    missedQuestionCount: sortedMisses.length,
-    roomResults,
-    streak,
-    xp
-  }), [dailyXp, roomResults, sortedMisses.length, streak, xp]);
-  const dailyQuests = useMemo(() => getDailyQuestProgress(liveOpsInput), [liveOpsInput]);
-  const liveEvent = useMemo(() => getLiveEventProgress(liveOpsInput), [liveOpsInput]);
+  const practiceCandidates = useMemo(() => sortedMisses
+    .map((missedQuestion) => ({
+      record: missedQuestion,
+      question: getQuestionsForRoom(missedQuestion.roomId).find((question) => question.id === missedQuestion.questionId)
+    }))
+    .filter((candidate): candidate is { record: typeof sortedMisses[number]; question: Question } => Boolean(candidate.question))
+    .slice(0, MAX_MISTAKE_PRACTICE_QUESTIONS), [sortedMisses]);
   const topMiss = sortedMisses[0];
-  const isWide = width >= 780;
+  const startMistakePractice = useCallback(() => {
+    if (practiceCandidates.length === 0) {
+      playHaptic("warning");
+      playSoundFx("wrong");
+      return;
+    }
+
+    playHaptic("softImpact");
+    playSoundFx("tap");
+    setPracticeSession({
+      id: `mistake-bank:${Date.now()}`,
+      questions: practiceCandidates.map((candidate) => candidate.question),
+      recordIds: practiceCandidates.map((candidate) => candidate.record.id),
+      room: {
+        id: "mistake-bank",
+        floorId: "training",
+        roomNumber: 1,
+        title: "Mistake Bank",
+        subtitle: "Replay recent misses.",
+        objective: "Clear stored mistakes through mastery practice.",
+        status: "active",
+        progress: 0,
+        estimatedDuration: "4 min",
+        challengeCount: practiceCandidates.length,
+        difficulty: "Core",
+        accent: "gold"
+      }
+    });
+  }, [practiceCandidates]);
+
+  const handlePracticeComplete = useCallback(() => {
+    if (!practiceSession) {
+      return;
+    }
+
+    clearMissedQuestions(practiceSession.recordIds);
+  }, [clearMissedQuestions, practiceSession]);
+
+  const exitPractice = useCallback(() => {
+    setPracticeSession(null);
+  }, []);
+
+  if (practiceSession) {
+    return (
+      <View style={styles.screen}>
+        <AmbientBackground />
+        <QuestionEngine
+          key={practiceSession.id}
+          completionMode="practice"
+          completeKicker="MISTAKE BANK CLEARED"
+          completeMessage={`${practiceSession.recordIds.length} mistake${practiceSession.recordIds.length === 1 ? "" : "s"} cleared from the bank`}
+          exitLabel="Return to Training"
+          questions={practiceSession.questions}
+          room={practiceSession.room}
+          onComplete={handlePracticeComplete}
+          onExit={exitPractice}
+          onRequestExit={exitPractice}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -59,42 +126,15 @@ export function TrainingScreen() {
             </View>
           </Animated.View>
 
-          <LiveEventBanner event={liveEvent} />
-          <DailyQuestStack quests={dailyQuests} />
-
-          <View style={[styles.trainingGrid, isWide && styles.trainingGridWide]}>
+          <View style={styles.trainingGrid}>
             <View style={styles.gridColumn}>
-              <MistakePracticeCard missedCount={sortedMisses.length} topPrompt={topMiss?.prompt} />
-              <DailyChallengeCard dailyGoalXp={dailyGoalXp} dailyXp={dailyXp} streak={streak} />
-            </View>
-
-            <View style={styles.gridColumn}>
-              <TimedMatchCard />
-              <View style={styles.weakTopics}>
-                <Text style={styles.sectionLabel}>WEAK SIGNALS</Text>
-                {sortedMisses.slice(0, 3).map((question) => (
-                  <View key={question.id} style={styles.topicRow}>
-                    <View style={styles.topicIcon}>
-                      <Ionicons color={colors.accent.purple} name="pulse" size={17} />
-                    </View>
-                    <View style={styles.topicCopy}>
-                      <Text style={styles.topicTitle} numberOfLines={1}>{question.roomTitle}</Text>
-                      <Text style={styles.topicMeta}>{question.missedCount} miss{question.missedCount === 1 ? "" : "es"}</Text>
-                    </View>
-                  </View>
-                ))}
-                {sortedMisses.length === 0 ? (
-                  <View style={styles.topicRow}>
-                    <View style={styles.topicIcon}>
-                      <Ionicons color={colors.accent.emerald} name="checkmark" size={17} />
-                    </View>
-                    <View style={styles.topicCopy}>
-                      <Text style={styles.topicTitle}>No weak signals</Text>
-                      <Text style={styles.topicMeta}>Clean recent runs</Text>
-                    </View>
-                  </View>
-                ) : null}
-              </View>
+              <MistakePracticeCard
+                missedCount={sortedMisses.length}
+                sessionCount={practiceCandidates.length}
+                topPrompt={topMiss?.prompt}
+                onPress={startMistakePractice}
+              />
+              <DailyChallengeCard lastLearningDate={lastLearningDate} streak={streak} />
             </View>
           </View>
         </ScrollView>
@@ -152,60 +192,9 @@ const styles = StyleSheet.create({
   trainingGrid: {
     gap: spacing.lg
   },
-  trainingGridWide: {
-    flexDirection: "row",
-    alignItems: "flex-start"
-  },
   gridColumn: {
+    width: "100%",
     flex: 1,
     gap: spacing.lg
-  },
-  weakTopics: {
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.soft,
-    backgroundColor: "rgba(12,21,40,0.82)",
-    padding: spacing.lg,
-    gap: spacing.sm,
-    ...shadows.card
-  },
-  sectionLabel: {
-    color: colors.text.muted,
-    fontSize: typography.size.caption,
-    fontWeight: "900",
-    letterSpacing: 0
-  },
-  topicRow: {
-    minHeight: 64,
-    borderRadius: radius.lg,
-    backgroundColor: "rgba(255,255,255,0.07)",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.md
-  },
-  topicIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.pill,
-    backgroundColor: "rgba(155,92,255,0.13)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  topicCopy: {
-    flex: 1
-  },
-  topicTitle: {
-    color: colors.text.primary,
-    fontSize: typography.size.body,
-    fontWeight: "900",
-    letterSpacing: 0
-  },
-  topicMeta: {
-    marginTop: 2,
-    color: colors.text.muted,
-    fontSize: typography.size.caption,
-    fontWeight: "800",
-    letterSpacing: 0
   }
 });

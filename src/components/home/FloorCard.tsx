@@ -136,16 +136,12 @@ export const FloorCard = memo(function FloorCard({ floor, index, itemHeight, scr
 
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
-            <Ionicons color={colors.accent.gold} name="flash" size={14} />
-            <Text style={styles.metaText}>{floor.xpReward} XP</Text>
-          </View>
-          <View style={styles.metaItem}>
             <Ionicons color={colors.text.secondary} name="time" size={14} />
             <Text style={styles.metaText}>{floor.estimatedDuration}</Text>
           </View>
           <View style={styles.metaItem}>
             <Ionicons color={colors.text.secondary} name="albums" size={14} />
-            <Text style={styles.metaText}>{floor.lessonCount}</Text>
+            <Text style={styles.metaText}>{floor.lessonCount} rooms</Text>
           </View>
         </View>
 

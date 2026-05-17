@@ -9,17 +9,16 @@ type Props = {
   correctCount: number;
   totalQuestions: number;
   streak: number;
-  dailyXp: number;
-  dailyGoalXp: number;
+  statusLabel?: string;
+  statusValue?: string;
 };
 
-export function AccuracyStats({ accuracy, correctCount, dailyGoalXp, dailyXp, streak, totalQuestions }: Props) {
-  const dailyProgress = dailyGoalXp === 0 ? 0 : Math.round((dailyXp / dailyGoalXp) * 100);
+export function AccuracyStats({ accuracy, correctCount, statusLabel = "Status", statusValue = "Protected", streak, totalQuestions }: Props) {
   const stats = [
     { label: "Accuracy", value: `${accuracy}%`, icon: "analytics" as const, color: colors.accent.electric },
     { label: "Clean Hits", value: `${correctCount}/${totalQuestions}`, icon: "checkmark-circle" as const, color: colors.accent.emerald },
     { label: "Streak", value: `${streak}`, icon: "flame" as const, color: colors.accent.gold },
-    { label: "Daily Goal", value: `${dailyProgress}%`, icon: "radio" as const, color: colors.accent.purple }
+    { label: statusLabel, value: statusValue, icon: "radio" as const, color: colors.accent.purple }
   ];
 
   return (

@@ -122,10 +122,6 @@ export const RoomCard = memo(function RoomCard({ room, index, cardWidth, scrollX
 
         <View style={styles.metaGrid}>
           <View style={styles.metaItem}>
-            <Ionicons color={colors.accent.gold} name="flash" size={14} />
-            <Text style={styles.metaText}>{room.xpReward} XP</Text>
-          </View>
-          <View style={styles.metaItem}>
             <Ionicons color={colors.text.secondary} name="time" size={14} />
             <Text style={styles.metaText}>{room.estimatedDuration}</Text>
           </View>

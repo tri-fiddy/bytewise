@@ -6,7 +6,6 @@ const syntaxVariableQuestions: Question[] = [
     type: "multiple-choice",
     prompt: "What does a variable do in a program?",
     explanation: "A variable gives a value a reusable name so later instructions can refer to it.",
-    xpReward: 10,
     correctOptionId: "store-name",
     options: [
       { id: "store-name", label: "Stores a value behind a name" },
@@ -20,7 +19,6 @@ const syntaxVariableQuestions: Question[] = [
     type: "matching",
     prompt: "Connect each assignment to the value it stores.",
     explanation: "Read the right side first, then attach that result to the name on the left.",
-    xpReward: 15,
     pairs: [
       { id: "energy", prompt: "energy = 7", match: "7" },
       { id: "label", prompt: "label = \"core\"", match: "\"core\"" },
@@ -32,7 +30,6 @@ const syntaxVariableQuestions: Question[] = [
     type: "sorting",
     prompt: "Arrange the steps for reading an assignment.",
     explanation: "Assignment flows right to left: compute the value, name it, then reuse it.",
-    xpReward: 15,
     tokens: [
       { id: "compute", label: "Evaluate the expression" },
       { id: "name", label: "Store it in the variable name" },
@@ -45,7 +42,6 @@ const syntaxVariableQuestions: Question[] = [
     type: "multiple-choice",
     prompt: "After `score = 4` then `score = score + 3`, what is `score`?",
     explanation: "The second assignment reads the current score, adds 3, then stores 7 back into score.",
-    xpReward: 10,
     correctOptionId: "seven",
     options: [
       { id: "three", label: "3" },
@@ -62,7 +58,6 @@ const primerQuestions: Question[] = [
     type: "multiple-choice",
     prompt: "Which item is a value?",
     explanation: "Values are the concrete pieces a program can store, compare, and transform.",
-    xpReward: 10,
     correctOptionId: "value",
     options: [
       { id: "value", label: "\"elevator\"" },
@@ -76,7 +71,6 @@ const primerQuestions: Question[] = [
     type: "matching",
     prompt: "Pair each signal word with its role.",
     explanation: "Small syntax signals tell you whether code is naming, comparing, or returning data.",
-    xpReward: 15,
     pairs: [
       { id: "const", prompt: "const", match: "Names a value" },
       { id: "if", prompt: "if", match: "Starts a condition" },
@@ -88,7 +82,6 @@ const primerQuestions: Question[] = [
     type: "sorting",
     prompt: "Put the challenge loop in order.",
     explanation: "Bytewise challenges run as a tight loop: choose, validate, learn, advance.",
-    xpReward: 15,
     tokens: [
       { id: "choose", label: "Choose an answer" },
       { id: "validate", label: "Validate instantly" },

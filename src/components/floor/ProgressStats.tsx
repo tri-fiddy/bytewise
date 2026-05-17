@@ -12,7 +12,7 @@ type Props = {
 export function ProgressStats({ floor }: Props) {
   const stats = [
     { label: "Progress", value: `${Math.round(floor.progress * 100)}%`, icon: "analytics" as const, color: colors.accent.electric },
-    { label: "Reward", value: `${floor.xpReward} XP`, icon: "flash" as const, color: colors.accent.gold },
+    { label: "Rooms", value: `${floor.lessonCount}`, icon: "albums" as const, color: colors.accent.gold },
     { label: "Time", value: floor.estimatedDuration, icon: "time" as const, color: colors.accent.purple }
   ];
 

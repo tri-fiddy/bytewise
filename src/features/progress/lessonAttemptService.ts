@@ -1,5 +1,4 @@
 import { createMissedQuestionRecords, MissedQuestionRecord, MissedQuestionSnapshot } from "@/features/progress/missedQuestionService";
-import { calculateLessonXp, LessonXpResult } from "@/features/progress/xpService";
 import type { Question } from "@/types/question";
 import type { Room } from "@/types/room";
 
@@ -8,7 +7,6 @@ export type LessonAttemptState = {
   floorId: string;
   roomId: string;
   roomTitle: string;
-  baseXp: number;
   questions: Question[];
   pendingQuestionIds: string[];
   retryQuestionIds: string[];
@@ -29,9 +27,6 @@ export type LessonResult = {
   floorId: string;
   roomId: string;
   roomTitle: string;
-  baseXp: number;
-  xpEarned: number;
-  xpBreakdown: LessonXpResult;
   accuracy: number;
   correctCount: number;
   firstAttemptCorrectCount: number;
@@ -53,7 +48,6 @@ export function createLessonAttempt(room: Room, questions: Question[]): LessonAt
     floorId: room.floorId,
     roomId: room.id,
     roomTitle: room.title,
-    baseXp: room.xpReward,
     questions,
     pendingQuestionIds: questions.map((question) => question.id),
     retryQuestionIds: [],
@@ -167,19 +161,16 @@ export function isLessonAttemptComplete(attempt: LessonAttemptState) {
 
 export function getLessonResult(attempt: LessonAttemptState, room: Room): LessonResult {
   const completedAt = attempt.completedAt ?? new Date().toISOString();
-  const xpBreakdown = calculateLessonXp({
-    baseXp: attempt.baseXp,
-    firstAttemptCorrectCount: attempt.firstAttemptCorrectQuestionIds.length,
-    totalQuestions: attempt.questions.length
-  });
+  const accuracy = attempt.questions.length === 0
+    ? 0
+    : Math.round((attempt.firstAttemptCorrectQuestionIds.length / attempt.questions.length) * 100);
 
   return {
     attemptId: attempt.id,
     floorId: attempt.floorId,
     roomId: attempt.roomId,
     roomTitle: attempt.roomTitle,
-    accuracy: xpBreakdown.accuracy,
-    baseXp: attempt.baseXp,
+    accuracy,
     correctCount: attempt.masteredQuestionIds.length,
     completedAt,
     firstAttemptCorrectCount: attempt.firstAttemptCorrectQuestionIds.length,
@@ -187,8 +178,6 @@ export function getLessonResult(attempt: LessonAttemptState, room: Room): Lesson
     missedQuestions: createMissedQuestionRecords(room, attempt.missedQuestionSnapshots),
     startedAt: attempt.startedAt,
     totalAnswers: attempt.totalAnswers,
-    totalQuestions: attempt.questions.length,
-    xpBreakdown,
-    xpEarned: xpBreakdown.earnedXp
+    totalQuestions: attempt.questions.length
   };
 }

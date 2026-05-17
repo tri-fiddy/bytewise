@@ -15,7 +15,6 @@ import Animated, {
 
 import { AccuracyStats } from "@/components/results/AccuracyStats";
 import { RankBadge } from "@/components/results/RankBadge";
-import { XPExplosion } from "@/components/results/XPExplosion";
 import {
   advanceLessonAttempt,
   answerCurrentQuestion,
@@ -41,36 +40,50 @@ type FeedbackState = "idle" | "correct" | "wrong";
 type Props = {
   questions: Question[];
   room: Room;
+  completionMode?: "lesson" | "practice";
+  completeKicker?: string;
+  completeMessage?: string;
+  exitLabel?: string;
   onComplete?: () => void;
   onExit: () => void;
   onRequestExit?: () => void;
 };
 
-export function QuestionEngine({ questions, room, onComplete, onExit, onRequestExit }: Props) {
+export function QuestionEngine({
+  questions,
+  room,
+  completionMode = "lesson",
+  completeKicker,
+  completeMessage,
+  exitLabel,
+  onComplete,
+  onExit,
+  onRequestExit
+}: Props) {
   const completeRoom = useProgressStore((state) => state.completeRoom);
   const recordMissedQuestions = usePracticeStore((state) => state.recordMissedQuestions);
   const streak = useProgressStore((state) => state.streak);
-  const dailyXp = useProgressStore((state) => state.dailyXp);
-  const dailyGoalXp = useProgressStore((state) => state.dailyGoalXp);
-  const achievementCount = useProgressStore((state) => state.unlockedAchievementIds.length);
+  const lastStreakDidAdvance = useProgressStore((state) => state.lastStreakDidAdvance);
+  const streakHydrationStatus = useProgressStore((state) => state.streakHydrationStatus);
   const [attempt, setAttempt] = useState(() => createLessonAttempt(room, questions));
   const [feedback, setFeedback] = useState<FeedbackState>("idle");
   const [selectedAnswerId, setSelectedAnswerId] = useState<string | undefined>();
   const [result, setResult] = useState<LessonResult | null>(null);
   const [complete, setComplete] = useState(false);
+  const [savingCompletion, setSavingCompletion] = useState(false);
   const [sortingDragActive, setSortingDragActive] = useState(false);
   const feedbackFlash = useSharedValue(0);
 
   const currentQuestion = getCurrentAttemptQuestion(attempt);
   const masteryProgress = getMasteryProgress(attempt);
   const accuracy = result?.accuracy ?? (questions.length === 0 ? 0 : Math.round((attempt.firstAttemptCorrectQuestionIds.length / questions.length) * 100));
-  const earnedXp = result?.xpEarned ?? 0;
   const correctCount = result?.correctCount ?? masteryProgress.current;
   const retryCount = useMemo(() => new Set([
     ...attempt.retryQuestionIds,
     ...attempt.pendingQuestionIds.filter((questionId) => attempt.missedQuestionIds.includes(questionId))
   ]).size, [attempt.missedQuestionIds, attempt.pendingQuestionIds, attempt.retryQuestionIds]);
-  const questionTransitionKey = `${currentQuestion?.id ?? "complete"}:${attempt.totalAnswers}:${attempt.pendingQuestionIds.length}`;
+  const visibleAnswerStep = feedback === "idle" ? attempt.totalAnswers : Math.max(0, attempt.totalAnswers - 1);
+  const questionTransitionKey = `${currentQuestion?.id ?? "complete"}:${visibleAnswerStep}:${attempt.pendingQuestionIds.length}`;
 
   useEffect(() => {
     if (feedback === "idle") {
@@ -88,8 +101,15 @@ export function QuestionEngine({ questions, room, onComplete, onExit, onRequestE
     opacity: interpolate(feedbackFlash.value, [0, 1], [0, feedback === "correct" ? 0.22 : 0.16])
   }));
 
+  const streakCompletionText = streakHydrationStatus === "error"
+    ? "Streak sync pending"
+    : lastStreakDidAdvance
+      ? "Streak extended"
+      : "Already protected today";
+  const completionIsPractice = completionMode === "practice";
+
   const handleAnswer = useCallback((isCorrect: boolean, answerId?: string) => {
-    if (feedback !== "idle" || complete) {
+    if (feedback !== "idle" || complete || savingCompletion) {
       return;
     }
 
@@ -99,9 +119,13 @@ export function QuestionEngine({ questions, room, onComplete, onExit, onRequestE
     playSoundFx(isCorrect ? "correct" : "wrong");
 
     setAttempt((currentAttempt) => answerCurrentQuestion(currentAttempt, isCorrect));
-  }, [complete, feedback]);
+  }, [complete, feedback, savingCompletion]);
 
-  const handleContinue = useCallback(() => {
+  const handleContinue = useCallback(async () => {
+    if (savingCompletion) {
+      return;
+    }
+
     playHaptic("selection");
     playSoundFx("tap");
 
@@ -109,21 +133,39 @@ export function QuestionEngine({ questions, room, onComplete, onExit, onRequestE
 
     if (isLessonAttemptComplete(nextAttempt)) {
       const lessonResult = getLessonResult(nextAttempt, room);
-      completeRoom(lessonResult);
-      recordMissedQuestions(lessonResult.missedQuestions);
+      setSavingCompletion(true);
       setAttempt(nextAttempt);
-      setResult(lessonResult);
-      setComplete(true);
-      onComplete?.();
-      playHaptic("success");
-      playSoundFx("complete");
+
+      if (completionIsPractice) {
+        setResult(lessonResult);
+        setComplete(true);
+        setSavingCompletion(false);
+        onComplete?.();
+        playHaptic("success");
+        playSoundFx("complete");
+        return;
+      }
+
+      recordMissedQuestions(lessonResult.missedQuestions);
+
+      try {
+        await completeRoom(lessonResult);
+      } finally {
+        setResult(lessonResult);
+        setComplete(true);
+        setSavingCompletion(false);
+        onComplete?.();
+        playHaptic("success");
+        playSoundFx("complete");
+      }
+
       return;
     }
 
     setAttempt(nextAttempt);
     setFeedback("idle");
     setSelectedAnswerId(undefined);
-  }, [attempt, completeRoom, onComplete, questions.length, recordMissedQuestions, room]);
+  }, [attempt, completeRoom, completionIsPractice, onComplete, recordMissedQuestions, room, savingCompletion]);
 
   const handleRequestExit = useCallback(() => {
     playHaptic("selection");
@@ -143,31 +185,22 @@ export function QuestionEngine({ questions, room, onComplete, onExit, onRequestE
         <Animated.View entering={FadeIn.duration(420)} style={styles.completeWrap}>
           <LinearGradient colors={gradients.activeCard} style={styles.completeCard}>
             <RankBadge accuracy={accuracy} />
-            <Text style={styles.completeKicker}>ROOM CLEARED</Text>
+            <Text style={styles.completeKicker}>{completeKicker ?? "ROOM CLEARED"}</Text>
             <Text style={styles.completeTitle}>{room.title}</Text>
-            <XPExplosion xp={earnedXp} />
-            {result ? (
-              <View style={styles.xpBreakdown}>
-                <Text style={styles.xpBreakdownText}>
-                  {result.xpBreakdown.baseXp} base XP x {result.xpBreakdown.multiplier.toFixed(2)}
-                  {result.xpBreakdown.perfectBonus > 0 ? ` + ${result.xpBreakdown.perfectBonus} perfect bonus` : ""}
-                </Text>
-              </View>
-            ) : null}
+            <View style={styles.streakCelebration}>
+              <Ionicons color={colors.accent.gold} name={completionIsPractice ? "checkmark-circle" : "flame"} size={28} />
+              <Text style={styles.streakCelebrationText}>{completeMessage ?? streakCompletionText}</Text>
+            </View>
             <AccuracyStats
               accuracy={accuracy}
               correctCount={correctCount}
-              dailyGoalXp={dailyGoalXp}
-              dailyXp={dailyXp}
               streak={streak}
+              statusLabel={completionIsPractice ? "Bank" : undefined}
+              statusValue={completionIsPractice ? "Cleared" : undefined}
               totalQuestions={questions.length}
             />
-            <View style={styles.achievementPulse}>
-              <Ionicons color={colors.accent.emerald} name="ribbon" size={16} />
-              <Text style={styles.achievementText}>{achievementCount} achievement badges online</Text>
-            </View>
             <Pressable accessibilityRole="button" onPress={handleFinishedExit} style={styles.primaryCta}>
-              <Text style={styles.primaryCtaText}>Return to Hallway</Text>
+              <Text style={styles.primaryCtaText}>{exitLabel ?? "Return to Hallway"}</Text>
               <Ionicons color={colors.text.inverse} name="arrow-forward" size={18} />
             </Pressable>
           </LinearGradient>
@@ -227,7 +260,7 @@ export function QuestionEngine({ questions, room, onComplete, onExit, onRequestE
             {currentQuestion.explanation ? <Text style={styles.feedbackCopy}>{currentQuestion.explanation}</Text> : null}
             <Pressable accessibilityRole="button" onPress={handleContinue} style={styles.continueButton}>
               <Text style={styles.continueText}>
-                {attempt.pendingQuestionIds.length <= 1 && attempt.retryQuestionIds.length === 0 ? "Finish Room" : "Continue"}
+                {savingCompletion ? "Saving" : attempt.pendingQuestionIds.length <= 1 && attempt.retryQuestionIds.length === 0 ? "Finish Room" : "Continue"}
               </Text>
               <Ionicons color={colors.text.inverse} name="arrow-forward" size={18} />
             </Pressable>
@@ -394,21 +427,23 @@ const styles = StyleSheet.create({
     textAlign: "center",
     letterSpacing: 0
   },
-  xpBreakdown: {
+  streakCelebration: {
     marginTop: -spacing.sm,
     marginBottom: spacing.sm,
-    minHeight: 34,
+    minHeight: 58,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border.soft,
-    backgroundColor: "rgba(255,255,255,0.08)",
+    borderColor: "rgba(255,211,106,0.38)",
+    backgroundColor: "rgba(255,211,106,0.11)",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: spacing.md
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg
   },
-  xpBreakdownText: {
-    color: colors.text.secondary,
-    fontSize: typography.size.caption,
+  streakCelebrationText: {
+    color: colors.text.primary,
+    fontSize: typography.size.body,
     fontWeight: "900",
     textAlign: "center",
     letterSpacing: 0
@@ -429,22 +464,4 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: 0
   },
-  achievementPulse: {
-    minHeight: 34,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: "rgba(53,242,164,0.36)",
-    backgroundColor: "rgba(53,242,164,0.1)",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.xs
-  },
-  achievementText: {
-    color: colors.text.secondary,
-    fontSize: typography.size.caption,
-    fontWeight: "900",
-    letterSpacing: 0
-  }
 });

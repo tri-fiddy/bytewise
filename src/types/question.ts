@@ -5,7 +5,6 @@ export type QuestionBase = {
   type: QuestionType;
   prompt: string;
   explanation?: string;
-  xpReward: number;
 };
 
 export type MultipleChoiceOption = {

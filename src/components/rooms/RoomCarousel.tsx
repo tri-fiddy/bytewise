@@ -1,5 +1,5 @@
-import { memo, useCallback, useMemo, useRef } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedScrollHandler,
   useSharedValue
@@ -22,12 +22,22 @@ export const RoomCarousel = memo(function RoomCarousel({ rooms, onPressRoom }: P
   const { width } = useWindowDimensions();
   const scrollX = useSharedValue(0);
   const listRef = useRef<Animated.FlatList<Room>>(null);
+  const initialScrollHandledRef = useRef(false);
   const cardWidth = Math.min(width * 0.78, 340);
   const sidePadding = (width - cardWidth) / 2;
-  const activeIndex = useMemo(() => {
+  const initialRoomIndex = useMemo(() => {
     const index = rooms.findIndex((room) => room.status === "active");
-    return index >= 0 ? index : 0;
+    if (index >= 0) {
+      return index;
+    }
+
+    const lastUnlockedIndex = rooms.findLastIndex((room) => room.status !== "locked");
+    return Math.max(0, lastUnlockedIndex);
   }, [rooms]);
+
+  useEffect(() => {
+    initialScrollHandledRef.current = false;
+  }, [cardWidth, initialRoomIndex]);
 
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -46,9 +56,23 @@ export const RoomCarousel = memo(function RoomCarousel({ rooms, onPressRoom }: P
     offset: cardWidth * index,
     index
   }), [cardWidth]);
-  const scrollToActiveRoom = useCallback(() => {
-    listRef.current?.scrollToIndex({ index: activeIndex, viewPosition: 0.5, animated: false });
-  }, [activeIndex]);
+  const scrollToInitialRoom = useCallback(() => {
+    if (initialScrollHandledRef.current || rooms.length === 0) {
+      return;
+    }
+
+    initialScrollHandledRef.current = true;
+    listRef.current?.scrollToOffset({ offset: initialRoomIndex * cardWidth, animated: false });
+  }, [cardWidth, initialRoomIndex, rooms.length]);
+  const settleToNearestRoom = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (rooms.length === 0) {
+      return;
+    }
+
+    const nearestIndex = Math.max(0, Math.min(rooms.length - 1, Math.round(event.nativeEvent.contentOffset.x / cardWidth)));
+    listRef.current?.scrollToOffset({ offset: nearestIndex * cardWidth, animated: true });
+  }, [cardWidth, rooms.length]);
+  const snapOffsets = useMemo(() => rooms.map((_, index) => index * cardWidth), [cardWidth, rooms]);
 
   return (
     <View style={styles.wrap}>
@@ -65,11 +89,15 @@ export const RoomCarousel = memo(function RoomCarousel({ rooms, onPressRoom }: P
           keyExtractor={keyExtractor}
           renderItem={renderRoom}
           getItemLayout={getItemLayout}
-          onContentSizeChange={scrollToActiveRoom}
+          initialScrollIndex={initialRoomIndex}
+          onContentSizeChange={scrollToInitialRoom}
+          onMomentumScrollEnd={settleToNearestRoom}
+          onScrollEndDrag={settleToNearestRoom}
           onScroll={onScroll}
           scrollEventThrottle={16}
           decelerationRate="fast"
-          snapToInterval={cardWidth}
+          disableIntervalMomentum
+          snapToOffsets={snapOffsets}
           snapToAlignment="start"
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={contentStyle}

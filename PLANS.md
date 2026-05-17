@@ -10,7 +10,7 @@ The philosophy:
 2. Add navigation
 3. Add visual polish
 4. Add interactions
-5. Add progression systems
+5. Add streak progression systems
 6. Add content systems
 7. Optimize performance
 
@@ -122,7 +122,7 @@ Create:
   ElevatorRail.tsx
   FloorCard.tsx
   FloorProgressIndicator.tsx
-  XPHeader.tsx
+  StreakHeader.tsx
 ```
 
 ---
@@ -312,7 +312,6 @@ interface Question {
   type: QuestionType;
   prompt: string;
   explanation?: string;
-  xpReward: number;
 }
 ```
 
@@ -356,7 +355,7 @@ Implement reusable question systems.
 * Instant feedback
 * Correct/wrong states
 * Haptic response
-* XP popup
+* Streak-safe completion feedback
 
 ---
 
@@ -406,11 +405,11 @@ Implement reusable question systems.
 
 ## Goal
 
-Celebrate progress.
+Celebrate mastery and streak progress.
 
 ## Deliverables
 
-* XP animation
+* Streak animation
 * Rank screen
 * Accuracy stats
 * Continue CTA
@@ -421,7 +420,7 @@ Celebrate progress.
 
 ```txt
 /components/results
-  XPExplosion.tsx
+  StreakCelebration.tsx
   AccuracyStats.tsx
   RankBadge.tsx
 ```
@@ -432,10 +431,8 @@ Celebrate progress.
 
 ## Features
 
-* XP
 * Streaks
 * Unlocking floors
-* Achievement badges
 * Daily goals
 
 ---
@@ -449,9 +446,6 @@ Make lessons replayable, rewarding, and mastery-based before scaling content.
 ## Deliverables
 
 * Daily streak tracking
-* Total XP tracking
-* Base XP per lesson
-* Accuracy-based XP scaling
 * Lesson completion requires all questions answered correctly
 * Missed questions are queued again at the end of the lesson
 * Missed questions are saved to a practice bank
@@ -465,7 +459,6 @@ Make lessons replayable, rewarding, and mastery-based before scaling content.
 * A lesson is not complete until every question has been answered correctly.
 * Incorrect questions should reappear at the end of the active lesson attempt.
 * Missed questions should be persisted for future Training practice.
-* XP should be awarded from a consistent lesson result object, not directly inside UI components.
 * Streak progress should be updated from completed learning activity, not screen navigation.
 
 ---
@@ -476,7 +469,6 @@ Create:
 
 ```txt
 /features/progress
-  xpService.ts
   streakService.ts
   lessonAttemptService.ts
   missedQuestionService.ts
@@ -499,7 +491,7 @@ Question lifecycle:
 5. Continue through remaining questions
 6. Replay retry queue at the end
 7. Complete lesson only when all questions have been answered correctly
-8. Award XP, streak progress, and completion state
+8. Update streak progress and completion state
 
 ---
 
@@ -514,7 +506,6 @@ Expand Bytewise from a single progression surface into a full learning loop.
 * Bottom tab navigation
 * Home tab
 * Training tab
-* Profile tab
 * Shared progress summary UI
 
 ---
@@ -529,7 +520,7 @@ Features:
 
 * Floor stack
 * Room progression
-* XP and streak indicators
+* Streak indicators
 * Current daily goal progress
 
 ---
@@ -548,20 +539,6 @@ Features:
 
 ---
 
-### Profile
-
-Player progress and identity.
-
-Features:
-
-* Daily streak
-* Total XP
-* Accuracy history
-* Completed lessons
-* Badges / achievements
-
----
-
 ## Components
 
 Create:
@@ -572,17 +549,11 @@ Create:
 
 /screens
   TrainingScreen.tsx
-  ProfileScreen.tsx
 
 /components/training
   MistakePracticeCard.tsx
   DailyChallengeCard.tsx
   TimedMatchCard.tsx
-
-/components/profile
-  StreakPanel.tsx
-  XPStatsPanel.tsx
-  AccuracyHistory.tsx
 ```
 
 ---
@@ -613,12 +584,99 @@ Create:
 
 ---
 
-# PHASE 14 — LIVE OPS & RETENTION
+# PHASE 14 — STREAK RETENTION
 
 ## Features
 
-* Daily quests
-* Events
+* Daily streak reminders
+* Streak recovery messaging
+* Lightweight daily goal copy
+
+---
+
+# PHASE 15 — STREAK DATA BACKBONE
+
+## Goal
+
+Introduce real user-scoped streak persistence without changing the current UI feel.
+
+## Current Smoke-and-Mirrors Surfaces
+
+The app has strong frontend scaffolding, but streaks are not yet durable or user-scoped:
+
+* Streak and last learning date are seeded and updated only in in-memory Zustand.
+* Restarting the app resets streak state back to the bootstrap values.
+* Lesson completion updates streak locally, but the update is not persisted by user.
+* Older point/profile-style surfaces have been removed from the implementation priority.
+
+## Key Changes
+
+* Create a `StreakRepository` interface with a temporary local fallback for development.
+* Persist streak count and last learning date by `userId`.
+* Hydrate the streak slice of Zustand from the repository on app startup.
+* Replace seeded streak defaults with an explicit guest/demo bootstrap state.
+* Keep UI screens thin: screens read streak state; stores/services own streak updates.
+* Defer Firebase auth/Firestore setup until the streak repository seam is stable and ready for a remote implementation.
+
+## Acceptance Criteria
+
+* Restarting the app preserves streak count and last learning date.
+* A fresh guest/demo user starts from a deterministic streak state.
+* Completing a lesson updates streak through a service/repository path, not direct screen logic.
+* Point-based progression, profile identity, badges, and broad user progress persistence remain out of scope.
+
+---
+
+# PHASE 16 — STREAK COMPLETION PIPELINE
+
+## Goal
+
+Make mastered lesson completion the single source of truth for streak updates.
+
+## Key Changes
+
+* Create a `completeLessonForStreak(userId, completedAt)` service that validates and applies streak changes.
+* Move streak update rules out of direct UI-owned store mutation.
+* Track only the minimum streak metadata needed now: current streak, last learning date, and whether today's activity advanced the streak.
+* Preserve mastery behavior: a lesson only counts for streak after all questions are answered correctly.
+
+## Acceptance Criteria
+
+* Completing a lesson updates streak in one service path.
+* Incorrect questions still re-queue until mastered.
+* Replaying a room on the same day does not increment streak more than once.
+* Completing on the next local day increments streak by one.
+* Missing a day resets streak according to `streakService` rules.
+
+---
+
+# STREAK REALITY TEST PLAN
+
+## Automated Tests
+
+* Unit test `streakService` date behavior.
+* Add repository tests for streak hydration, persistence, and failed writes.
+* Add an integration test for one full lesson completion: answer wrong, retry, complete, persist streak, restart, and verify state.
+
+## Manual QA
+
+Validate on iOS and web:
+
+* New guest/demo streak state.
+* Returning user hydration.
+* Same-day replay behavior.
+* Next-day completion behavior.
+* Missed-day reset behavior.
+* Offline or failed streak write behavior.
+
+---
+
+# SIMPLIFIED IMPLEMENTATION ASSUMPTIONS
+
+* Streaks are the only durable user system in scope right now.
+* Point-based progression, profile identity, badges, achievements, broad live ops, and full user progress persistence are intentionally deferred.
+* Existing mock content remains useful as seed/demo content while streak persistence becomes real.
+* A local repository fallback is acceptable before adding Firebase auth/Firestore.
 
 ---
 

@@ -9,7 +9,6 @@ export type Floor = {
   objectives: string[];
   progress: number;
   locked: boolean;
-  xpReward: number;
   estimatedDuration: string;
   lessonCount: number;
   accent: "blue" | "purple" | "emerald" | "gold";
