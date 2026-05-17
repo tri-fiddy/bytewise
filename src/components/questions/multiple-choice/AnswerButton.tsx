@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
@@ -16,7 +17,7 @@ type Props = {
   onPress: (optionId: string) => void;
 };
 
-export function AnswerButton({ option, state, disabled, onPress }: Props) {
+export const AnswerButton = memo(function AnswerButton({ option, state, disabled, onPress }: Props) {
   const press = useSharedValue(0);
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - press.value * 0.025 }]
@@ -43,7 +44,7 @@ export function AnswerButton({ option, state, disabled, onPress }: Props) {
       <Text style={[styles.label, state === "dimmed" && styles.dimmedText]}>{option.label}</Text>
     </AnimatedPressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   button: {

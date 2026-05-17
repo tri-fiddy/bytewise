@@ -1,5 +1,5 @@
-import { useMemo, useRef } from "react";
-import { Dimensions, StyleSheet, Text, View } from "react-native";
+import { memo, useCallback, useMemo, useRef } from "react";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedScrollHandler,
   useSharedValue
@@ -10,19 +10,20 @@ import { RoomPathConnector } from "@/components/rooms/RoomPathConnector";
 import { colors, spacing, typography } from "@/theme";
 import { Room } from "@/types/room";
 
-const { width } = Dimensions.get("window");
-const CARD_WIDTH = Math.min(width * 0.78, 340);
-const SIDE_PADDING = (width - CARD_WIDTH) / 2;
 const AnimatedFlatList = Animated.FlatList<Room>;
+const keyExtractor = (item: Room) => item.id;
 
 type Props = {
   rooms: Room[];
   onPressRoom: (room: Room) => void;
 };
 
-export function RoomCarousel({ rooms, onPressRoom }: Props) {
+export const RoomCarousel = memo(function RoomCarousel({ rooms, onPressRoom }: Props) {
+  const { width } = useWindowDimensions();
   const scrollX = useSharedValue(0);
   const listRef = useRef<Animated.FlatList<Room>>(null);
+  const cardWidth = Math.min(width * 0.78, 340);
+  const sidePadding = (width - cardWidth) / 2;
   const activeIndex = useMemo(() => {
     const index = rooms.findIndex((room) => room.status === "active");
     return index >= 0 ? index : 0;
@@ -33,6 +34,21 @@ export function RoomCarousel({ rooms, onPressRoom }: Props) {
       scrollX.value = event.contentOffset.x;
     }
   });
+  const contentStyle = useMemo(() => [styles.content, { paddingLeft: sidePadding, paddingRight: sidePadding }], [sidePadding]);
+  const renderRoom = useCallback(({ item, index }: { item: Room; index: number }) => (
+    <RoomCard room={item} index={index} cardWidth={cardWidth} scrollX={scrollX} onPress={onPressRoom} />
+  ), [cardWidth, onPressRoom, scrollX]);
+  const connectors = useMemo(() => rooms.slice(0, -1).map((room, index) => (
+    <RoomPathConnector key={`${room.id}-connector`} index={index} cardWidth={cardWidth} scrollX={scrollX} />
+  )), [cardWidth, rooms, scrollX]);
+  const getItemLayout = useCallback((_: ArrayLike<Room> | null | undefined, index: number) => ({
+    length: cardWidth,
+    offset: cardWidth * index,
+    index
+  }), [cardWidth]);
+  const scrollToActiveRoom = useCallback(() => {
+    listRef.current?.scrollToIndex({ index: activeIndex, viewPosition: 0.5, animated: false });
+  }, [activeIndex]);
 
   return (
     <View style={styles.wrap}>
@@ -40,40 +56,33 @@ export function RoomCarousel({ rooms, onPressRoom }: Props) {
       <Text style={styles.subheading}>Swipe the hallway. Focused rooms come alive.</Text>
 
       <View style={styles.carouselWrap}>
-        {rooms.map((room, index) => (
-          index < rooms.length - 1 ? (
-            <RoomPathConnector key={`${room.id}-connector`} index={index} cardWidth={CARD_WIDTH} scrollX={scrollX} />
-          ) : null
-        ))}
+        {connectors}
 
         <AnimatedFlatList
           ref={listRef}
           data={rooms}
           horizontal
-          keyExtractor={(item) => item.id}
-          renderItem={({ item, index }) => (
-            <RoomCard room={item} index={index} cardWidth={CARD_WIDTH} scrollX={scrollX} onPress={onPressRoom} />
-          )}
-          getItemLayout={(_, index) => ({
-            length: CARD_WIDTH,
-            offset: CARD_WIDTH * index,
-            index
-          })}
-          onContentSizeChange={() => {
-            listRef.current?.scrollToIndex({ index: activeIndex, viewPosition: 0.5, animated: false });
-          }}
+          keyExtractor={keyExtractor}
+          renderItem={renderRoom}
+          getItemLayout={getItemLayout}
+          onContentSizeChange={scrollToActiveRoom}
           onScroll={onScroll}
           scrollEventThrottle={16}
           decelerationRate="fast"
-          snapToInterval={CARD_WIDTH}
+          snapToInterval={cardWidth}
           snapToAlignment="start"
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={contentStyle}
+          initialNumToRender={3}
+          maxToRenderPerBatch={3}
+          removeClippedSubviews
+          updateCellsBatchingPeriod={32}
+          windowSize={5}
         />
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   wrap: {
@@ -101,8 +110,6 @@ const styles = StyleSheet.create({
     height: 456
   },
   content: {
-    paddingLeft: SIDE_PADDING,
-    paddingRight: SIDE_PADDING,
     alignItems: "center"
   }
 });

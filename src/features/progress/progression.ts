@@ -4,7 +4,7 @@ import type { ProgressState } from "@/state/progressStore";
 import type { Floor, FloorStatus } from "@/types/floor";
 import type { Room, RoomStatus } from "@/types/room";
 
-export type ProgressSnapshot = Pick<ProgressState, "completedRoomIds" | "currentFloorId" | "roomResults">;
+export type ProgressSnapshot = Pick<ProgressState, "completedRoomIds" | "currentFloorId">;
 
 function getCompletedSet(progress: ProgressSnapshot) {
   return new Set(progress.completedRoomIds);
@@ -54,7 +54,8 @@ export function getFloorsForProgress(progress: ProgressSnapshot): Floor[] {
 }
 
 export function getFloorForProgress(floorId: string, progress: ProgressSnapshot): Floor {
-  return getFloorsForProgress(progress).find((floor) => floor.id === floorId) ?? getFloorsForProgress(progress)[0];
+  const progressFloors = getFloorsForProgress(progress);
+  return progressFloors.find((floor) => floor.id === floorId) ?? progressFloors[0];
 }
 
 export function getRoomsForProgress(floorId: string, progress: ProgressSnapshot): Room[] {

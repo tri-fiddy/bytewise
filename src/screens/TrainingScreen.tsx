@@ -3,23 +3,44 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-n
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { useShallow } from "zustand/react/shallow";
 
+import { DailyQuestStack } from "@/components/liveops/DailyQuestStack";
+import { LiveEventBanner } from "@/components/liveops/LiveEventBanner";
 import { DailyChallengeCard } from "@/components/training/DailyChallengeCard";
 import { MistakePracticeCard } from "@/components/training/MistakePracticeCard";
 import { TimedMatchCard } from "@/components/training/TimedMatchCard";
 import { AmbientBackground } from "@/components/home/AmbientBackground";
+import { getDailyQuestProgress, getLiveEventProgress } from "@/features/liveops/liveOpsSelectors";
 import { usePracticeStore } from "@/state/practiceStore";
 import { useProgressStore } from "@/state/progressStore";
 import { colors, radius, shadows, spacing, typography } from "@/theme";
 
 export function TrainingScreen() {
   const { width } = useWindowDimensions();
-  const { dailyGoalXp, dailyXp, streak } = useProgressStore();
+  const { dailyGoalXp, dailyXp, roomResults, streak, xp } = useProgressStore(
+    useShallow((state) => ({
+      dailyGoalXp: state.dailyGoalXp,
+      dailyXp: state.dailyXp,
+      roomResults: state.roomResults,
+      xp: state.xp,
+      streak: state.streak
+    }))
+  );
   const missedQuestionMap = usePracticeStore((state) => state.missedQuestions);
   const sortedMisses = useMemo(
     () => Object.values(missedQuestionMap).sort((first, second) => second.lastMissedAt.localeCompare(first.lastMissedAt)),
     [missedQuestionMap]
   );
+  const liveOpsInput = useMemo(() => ({
+    dailyXp,
+    missedQuestionCount: sortedMisses.length,
+    roomResults,
+    streak,
+    xp
+  }), [dailyXp, roomResults, sortedMisses.length, streak, xp]);
+  const dailyQuests = useMemo(() => getDailyQuestProgress(liveOpsInput), [liveOpsInput]);
+  const liveEvent = useMemo(() => getLiveEventProgress(liveOpsInput), [liveOpsInput]);
   const topMiss = sortedMisses[0];
   const isWide = width >= 780;
 
@@ -37,6 +58,9 @@ export function TrainingScreen() {
               <Text style={styles.title}>Sharpen the misses</Text>
             </View>
           </Animated.View>
+
+          <LiveEventBanner event={liveEvent} />
+          <DailyQuestStack quests={dailyQuests} />
 
           <View style={[styles.trainingGrid, isWide && styles.trainingGridWide]}>
             <View style={styles.gridColumn}>

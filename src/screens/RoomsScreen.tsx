@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -6,9 +7,9 @@ import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { AmbientBackground } from "@/components/home/AmbientBackground";
 import { RoomCarousel } from "@/components/rooms/RoomCarousel";
 import { getFloorForProgress, getRoomsForProgress } from "@/features/progress/progression";
+import { useProgressSnapshot } from "@/hooks/useProgressSnapshot";
 import { playHaptic } from "@/services/haptics";
 import { playSoundFx } from "@/services/soundFx";
-import { useProgressStore } from "@/state/progressStore";
 import { colors, radius, spacing, typography } from "@/theme";
 import { RootStackParamList } from "@/types/navigation";
 import { Room } from "@/types/room";
@@ -16,21 +17,21 @@ import { Room } from "@/types/room";
 type Props = NativeStackScreenProps<RootStackParamList, "Rooms">;
 
 export function RoomsScreen({ route, navigation }: Props) {
-  const progress = useProgressStore();
-  const floor = getFloorForProgress(route.params.floorId, progress);
-  const rooms = getRoomsForProgress(floor.id, progress);
+  const progress = useProgressSnapshot();
+  const floor = useMemo(() => getFloorForProgress(route.params.floorId, progress), [progress, route.params.floorId]);
+  const rooms = useMemo(() => getRoomsForProgress(floor.id, progress), [floor.id, progress]);
 
-  const handlePressRoom = (room: Room) => {
+  const handlePressRoom = useCallback((room: Room) => {
     playHaptic(room.status === "locked" ? "warning" : "softImpact");
     playSoundFx(room.status === "locked" ? "wrong" : "tap");
     navigation.navigate("RoomPreview", { roomId: room.id, floorId: floor.id });
-  };
+  }, [floor.id, navigation]);
 
-  const handleBack = () => {
+  const handleBack = useCallback(() => {
     playHaptic("selection");
     playSoundFx("tap");
     navigation.goBack();
-  };
+  }, [navigation]);
 
   return (
     <View style={styles.screen}>

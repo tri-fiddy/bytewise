@@ -14,7 +14,7 @@ type Props = {
 
 export function FloorProgressIndicator({ progress, locked, active }: Props) {
   const progressStyle = useAnimatedStyle(() => ({
-    width: withTiming(`${Math.round(progress * 100)}%`, { duration: 450 })
+    transform: [{ scaleX: withTiming(progress, { duration: 450 }) }]
   }), [progress]);
 
   return (
@@ -42,9 +42,11 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.06)"
   },
   fill: {
+    width: "100%",
     height: "100%",
     borderRadius: radius.pill,
-    backgroundColor: colors.accent.emerald
+    backgroundColor: colors.accent.emerald,
+    transformOrigin: "left"
   },
   activeFill: {
     backgroundColor: colors.accent.electric

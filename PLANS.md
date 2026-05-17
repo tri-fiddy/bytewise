@@ -619,9 +619,6 @@ Create:
 
 * Daily quests
 * Events
-* Leaderboards
-* Social progression
-* Friend streaks
 
 ---
 
@@ -648,8 +645,6 @@ Create:
 
 ## Advanced Learning Types
 
-* Typing challenges
-* Code debugging
 * Architecture diagrams
 * Timed blitz modes
 * Boss battle assessments

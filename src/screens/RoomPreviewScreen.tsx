@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -11,31 +12,38 @@ import { LessonRewards } from "@/components/lesson/LessonRewards";
 import { StartLessonButton } from "@/components/lesson/StartLessonButton";
 import { getRoomsForProgress } from "@/features/progress/progression";
 import { getQuestionsForRoom } from "@/features/questions/questions.mock";
+import { useProgressSnapshot } from "@/hooks/useProgressSnapshot";
 import { playHaptic } from "@/services/haptics";
 import { playSoundFx } from "@/services/soundFx";
-import { useProgressStore } from "@/state/progressStore";
 import { colors, gradients, radius, shadows, spacing, typography } from "@/theme";
 import { RootStackParamList } from "@/types/navigation";
 
 type Props = NativeStackScreenProps<RootStackParamList, "RoomPreview">;
 
 export function RoomPreviewScreen({ route, navigation }: Props) {
-  const progress = useProgressStore();
-  const rooms = getRoomsForProgress(route.params.floorId, progress);
-  const room = rooms.find((item) => item.id === route.params.roomId) ?? rooms[0];
-  const questions = getQuestionsForRoom(room.id);
-  const questionTypes = Array.from(new Set(questions.map((question) => question.type.replace(/-/g, " "))));
-  const objectives = [
-    room.objective,
-    `Clear ${questions.length} fast challenge${questions.length === 1 ? "" : "s"} with instant feedback.`,
-    `Practice ${questionTypes.join(", ")} interactions.`
-  ];
+  const progress = useProgressSnapshot();
+  const rooms = useMemo(() => getRoomsForProgress(route.params.floorId, progress), [progress, route.params.floorId]);
+  const room = useMemo(() => rooms.find((item) => item.id === route.params.roomId) ?? rooms[0], [rooms, route.params.roomId]);
+  const questions = useMemo(() => getQuestionsForRoom(room.id), [room.id]);
+  const objectives = useMemo(() => {
+    const questionTypes = Array.from(new Set(questions.map((question) => question.type.replace(/-/g, " "))));
 
-  const handleBack = () => {
+    return [
+      room.objective,
+      `Clear ${questions.length} fast challenge${questions.length === 1 ? "" : "s"} with instant feedback.`,
+      `Practice ${questionTypes.join(", ")} interactions.`
+    ];
+  }, [questions, room.objective]);
+
+  const handleBack = useCallback(() => {
     playHaptic("selection");
     playSoundFx("tap");
     navigation.goBack();
-  };
+  }, [navigation]);
+
+  const handleStartLesson = useCallback(() => {
+    navigation.navigate("Question", { roomId: room.id, floorId: room.floorId });
+  }, [navigation, room.floorId, room.id]);
 
   return (
     <View style={styles.screen}>
@@ -68,7 +76,7 @@ export function RoomPreviewScreen({ route, navigation }: Props) {
         <LessonRewards challengeCount={questions.length} estimatedDuration={room.estimatedDuration} xpReward={room.xpReward} />
         <StartLessonButton
           disabled={room.status === "locked"}
-          onPress={() => navigation.navigate("Question", { roomId: room.id, floorId: room.floorId })}
+          onPress={handleStartLesson}
         />
       </ScrollView>
     </View>

@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { useShallow } from "zustand/react/shallow";
 
 import { AmbientBackground } from "@/components/home/AmbientBackground";
 import { AccuracyHistory } from "@/components/profile/AccuracyHistory";
@@ -18,7 +19,16 @@ export function ProfileScreen() {
     streak,
     unlockedAchievementIds,
     xp
-  } = useProgressStore();
+  } = useProgressStore(
+    useShallow((state) => ({
+      completedRoomIds: state.completedRoomIds,
+      lastLearningDate: state.lastLearningDate,
+      lessonAttemptHistory: state.lessonAttemptHistory,
+      streak: state.streak,
+      unlockedAchievementIds: state.unlockedAchievementIds,
+      xp: state.xp
+    }))
+  );
 
   return (
     <View style={styles.screen}>

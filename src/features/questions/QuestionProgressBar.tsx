@@ -12,8 +12,8 @@ export function QuestionProgressBar({ currentIndex, total }: Props) {
   const visibleCount = Math.min(currentIndex + 1, total);
   const progress = total === 0 ? 0 : visibleCount / total;
   const fillStyle = useAnimatedStyle(() => ({
-    width: withTiming(`${Math.round(progress * 100)}%`, { duration: 260 })
-  }));
+    transform: [{ scaleX: withTiming(progress, { duration: 260 }) }]
+  }), [progress]);
 
   return (
     <View style={styles.wrap}>
@@ -56,8 +56,10 @@ const styles = StyleSheet.create({
     overflow: "hidden"
   },
   fill: {
+    width: "100%",
     height: "100%",
     borderRadius: radius.pill,
-    backgroundColor: colors.accent.emerald
+    backgroundColor: colors.accent.emerald,
+    transformOrigin: "left"
   }
 });

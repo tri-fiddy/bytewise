@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 
@@ -7,26 +8,30 @@ import { FloorHero } from "@/components/floor/FloorHero";
 import { LearningObjectives } from "@/components/floor/LearningObjectives";
 import { ProgressStats } from "@/components/floor/ProgressStats";
 import { getFloorForProgress } from "@/features/progress/progression";
-import { useProgressStore } from "@/state/progressStore";
+import { useProgressSnapshot } from "@/hooks/useProgressSnapshot";
 import { colors } from "@/theme";
 import { RootStackParamList } from "@/types/navigation";
 
 type Props = NativeStackScreenProps<RootStackParamList, "FloorPreview">;
 
 export function FloorPreviewScreen({ route, navigation }: Props) {
-  const progress = useProgressStore();
-  const floor = getFloorForProgress(route.params.floorId, progress);
+  const progress = useProgressSnapshot();
+  const floor = useMemo(() => getFloorForProgress(route.params.floorId, progress), [progress, route.params.floorId]);
+  const handleBack = useCallback(() => navigation.goBack(), [navigation]);
+  const handleEnterFloor = useCallback(() => {
+    navigation.navigate("Rooms", { floorId: floor.id });
+  }, [floor.id, navigation]);
 
   return (
     <View style={styles.screen}>
       <AmbientBackground />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <FloorHero floor={floor} onBack={() => navigation.goBack()} />
+        <FloorHero floor={floor} onBack={handleBack} />
         <ProgressStats floor={floor} />
         <LearningObjectives objectives={floor.objectives} />
         <EnterFloorButton
           disabled={floor.locked}
-          onPress={() => navigation.navigate("Rooms", { floorId: floor.id })}
+          onPress={handleEnterFloor}
         />
       </ScrollView>
     </View>

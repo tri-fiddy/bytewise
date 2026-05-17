@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInUp, LinearTransition } from "react-native-reanimated";
@@ -31,7 +31,7 @@ export function SortingQuestion({ question, disabled, isAnswered, onAnswer, onDr
   const [activeDrag, setActiveDrag] = useState<DragState | null>(null);
   const dragStateRef = useRef<DragState | null>(null);
 
-  const moveItemToIndex = (itemId: string, targetIndex: number) => {
+  const moveItemToIndex = useCallback((itemId: string, targetIndex: number) => {
     const dragState = dragStateRef.current;
     if (!dragState || dragState.id !== itemId || dragState.targetIndex === targetIndex) {
       return;
@@ -43,17 +43,17 @@ export function SortingQuestion({ question, disabled, isAnswered, onAnswer, onDr
     dragStateRef.current = nextDragState;
     setActiveDrag(nextDragState);
     playHaptic("selection");
-  };
+  }, [order.length]);
 
-  const startDrag = (itemId: string, index: number) => {
+  const startDrag = useCallback((itemId: string, index: number) => {
     const nextDragState = { id: itemId, startIndex: index, targetIndex: index };
     dragStateRef.current = nextDragState;
     setActiveDrag(nextDragState);
     onDragActiveChange?.(true);
     playHaptic("softImpact");
-  };
+  }, [onDragActiveChange]);
 
-  const endDrag = (itemId: string) => {
+  const endDrag = useCallback((itemId: string) => {
     if (dragStateRef.current?.id !== itemId) {
       return;
     }
@@ -77,9 +77,23 @@ export function SortingQuestion({ question, disabled, isAnswered, onAnswer, onDr
     setActiveDrag(null);
     onDragActiveChange?.(false);
     playHaptic("selection");
-  };
+  }, [onDragActiveChange]);
+
+  const handleDragIntentEnd = useCallback(() => {
+    if (!dragStateRef.current) {
+      onDragActiveChange?.(false);
+    }
+  }, [onDragActiveChange]);
+
+  const handleDragIntentStart = useCallback(() => {
+    onDragActiveChange?.(true);
+  }, [onDragActiveChange]);
 
   const isCorrect = order.every((item, index) => question.correctOrder[index] === item.id);
+
+  const handleCheckOrder = useCallback(() => {
+    onAnswer(isCorrect);
+  }, [isCorrect, onAnswer]);
 
   return (
     <View style={styles.stack}>
@@ -104,12 +118,8 @@ export function SortingQuestion({ question, disabled, isAnswered, onAnswer, onDr
                 rowStep={ROW_STEP}
                 validationState={validationState}
                 onDragEnd={endDrag}
-                onDragIntentEnd={() => {
-                  if (!dragStateRef.current) {
-                    onDragActiveChange?.(false);
-                  }
-                }}
-                onDragIntentStart={() => onDragActiveChange?.(true)}
+                onDragIntentEnd={handleDragIntentEnd}
+                onDragIntentStart={handleDragIntentStart}
                 onDragMove={moveItemToIndex}
                 onDragStart={startDrag}
               />
@@ -121,7 +131,7 @@ export function SortingQuestion({ question, disabled, isAnswered, onAnswer, onDr
       <Pressable
         accessibilityRole="button"
         disabled={disabled || isAnswered}
-        onPress={() => onAnswer(isCorrect)}
+        onPress={handleCheckOrder}
         style={[styles.checkButton, (disabled || isAnswered) && styles.checkDisabled]}
       >
         <Text style={[styles.checkText, (disabled || isAnswered) && styles.checkTextDisabled]}>Check Order</Text>

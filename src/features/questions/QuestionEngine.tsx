@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -66,10 +66,10 @@ export function QuestionEngine({ questions, room, onComplete, onExit, onRequestE
   const accuracy = result?.accuracy ?? (questions.length === 0 ? 0 : Math.round((attempt.firstAttemptCorrectQuestionIds.length / questions.length) * 100));
   const earnedXp = result?.xpEarned ?? 0;
   const correctCount = result?.correctCount ?? masteryProgress.current;
-  const retryCount = new Set([
+  const retryCount = useMemo(() => new Set([
     ...attempt.retryQuestionIds,
     ...attempt.pendingQuestionIds.filter((questionId) => attempt.missedQuestionIds.includes(questionId))
-  ]).size;
+  ]).size, [attempt.missedQuestionIds, attempt.pendingQuestionIds, attempt.retryQuestionIds]);
   const questionTransitionKey = `${currentQuestion?.id ?? "complete"}:${attempt.totalAnswers}:${attempt.pendingQuestionIds.length}`;
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export function QuestionEngine({ questions, room, onComplete, onExit, onRequestE
     opacity: interpolate(feedbackFlash.value, [0, 1], [0, feedback === "correct" ? 0.22 : 0.16])
   }));
 
-  const handleAnswer = (isCorrect: boolean, answerId?: string) => {
+  const handleAnswer = useCallback((isCorrect: boolean, answerId?: string) => {
     if (feedback !== "idle" || complete) {
       return;
     }
@@ -99,9 +99,9 @@ export function QuestionEngine({ questions, room, onComplete, onExit, onRequestE
     playSoundFx(isCorrect ? "correct" : "wrong");
 
     setAttempt((currentAttempt) => answerCurrentQuestion(currentAttempt, isCorrect));
-  };
+  }, [complete, feedback]);
 
-  const handleContinue = () => {
+  const handleContinue = useCallback(() => {
     playHaptic("selection");
     playSoundFx("tap");
 
@@ -123,19 +123,19 @@ export function QuestionEngine({ questions, room, onComplete, onExit, onRequestE
     setAttempt(nextAttempt);
     setFeedback("idle");
     setSelectedAnswerId(undefined);
-  };
+  }, [attempt, completeRoom, onComplete, questions.length, recordMissedQuestions, room]);
 
-  const handleRequestExit = () => {
+  const handleRequestExit = useCallback(() => {
     playHaptic("selection");
     playSoundFx("tap");
     (onRequestExit ?? onExit)();
-  };
+  }, [onExit, onRequestExit]);
 
-  const handleFinishedExit = () => {
+  const handleFinishedExit = useCallback(() => {
     playHaptic("selection");
     playSoundFx("tap");
     onExit();
-  };
+  }, [onExit]);
 
   if (!currentQuestion || complete) {
     return (

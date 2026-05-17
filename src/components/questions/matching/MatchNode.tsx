@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 
 import { colors, radius, spacing, typography } from "@/theme";
@@ -10,13 +11,13 @@ type Props = {
   onPress?: () => void;
 };
 
-export function MatchNode({ label, state = "idle", onPress }: Props) {
+export const MatchNode = memo(function MatchNode({ label, state = "idle", onPress }: Props) {
   return (
     <Pressable accessibilityRole="button" disabled={!onPress || state === "disabled"} onPress={onPress} style={[styles.node, styles[state]]}>
       <Text style={[styles.text, state === "disabled" && styles.disabledText]}>{label}</Text>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   node: {

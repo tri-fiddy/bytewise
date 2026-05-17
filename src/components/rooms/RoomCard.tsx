@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
+  cancelAnimation,
   Extrapolation,
   FadeInRight,
   SharedValue,
@@ -50,7 +51,11 @@ export const RoomCard = memo(function RoomCard({ room, index, cardWidth, scrollX
         -1,
         true
       );
+      return () => cancelAnimation(pulse);
     }
+
+    cancelAnimation(pulse);
+    pulse.value = 0;
   }, [active, pulse]);
 
   const cardStyle = useAnimatedStyle(() => {

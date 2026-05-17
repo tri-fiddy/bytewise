@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -10,6 +11,14 @@ import Animated, {
 
 import { colors, radius, spacing, typography } from "@/theme";
 import { SortableToken } from "@/types/question";
+
+const SORT_RELEASE_SPRING = {
+  duration: 150,
+  dampingRatio: 0.92,
+  overshootClamping: true
+};
+const SORT_ROW_SPRING = { damping: 17, stiffness: 230 };
+const SORT_SCALE_SPRING = { damping: 14, stiffness: 220 };
 
 type Props = {
   activeDrag?: {
@@ -50,6 +59,13 @@ export function SortableItem({
   const startIndex = useSharedValue(index);
   const translateY = useSharedValue(0);
 
+  useEffect(() => {
+    if (!activeDrag || activeDrag.id !== item.id) {
+      translateY.value = 0;
+      settling.value = 0;
+    }
+  }, [activeDrag, item.id, settling, translateY]);
+
   const gesture = Gesture.Pan()
     .enabled(!disabled)
     .activateAfterLongPress(120)
@@ -82,24 +98,22 @@ export function SortableItem({
 
       dragging.value = 0;
       settling.value = 1;
-      translateY.value = withSpring(targetOffset, { damping: 17, stiffness: 230 }, (finished) => {
+      translateY.value = withSpring(targetOffset, SORT_RELEASE_SPRING, (finished) => {
         if (!finished) {
           return;
         }
 
         runOnJS(onDragEnd)(item.id);
-        translateY.value = 0;
-        settling.value = 0;
       });
     });
 
   const animatedStyle = useAnimatedStyle(() => ({
-    opacity: dragging.value || settling.value ? 0.96 : 1,
+    opacity: dragging.value || (settling.value && activeDrag?.id === item.id) ? 0.96 : 1,
     transform: [
       {
         translateY: (() => {
           if (dragging.value || settling.value) {
-            return translateY.value;
+            return activeDrag?.id === item.id ? translateY.value : 0;
           }
 
           if (!activeDrag || activeDrag.id === item.id) {
@@ -107,19 +121,21 @@ export function SortableItem({
           }
 
           if (activeDrag.targetIndex > activeDrag.startIndex && index > activeDrag.startIndex && index <= activeDrag.targetIndex) {
-            return withSpring(-rowStep, { damping: 17, stiffness: 230 });
+            return withSpring(-rowStep, SORT_ROW_SPRING);
           }
 
           if (activeDrag.targetIndex < activeDrag.startIndex && index < activeDrag.startIndex && index >= activeDrag.targetIndex) {
-            return withSpring(rowStep, { damping: 17, stiffness: 230 });
+            return withSpring(rowStep, SORT_ROW_SPRING);
           }
 
-          return withSpring(0, { damping: 17, stiffness: 230 });
+          return withSpring(0, SORT_ROW_SPRING);
         })()
       },
-      { scale: withSpring(dragging.value || settling.value ? 1.035 : 1, { damping: 14, stiffness: 220 }) }
+      {
+        scale: withSpring(dragging.value || (settling.value && activeDrag?.id === item.id) ? 1.035 : 1, SORT_SCALE_SPRING)
+      }
     ],
-    zIndex: dragging.value || settling.value ? 20 : 0
+    zIndex: dragging.value || (settling.value && activeDrag?.id === item.id) ? 20 : 0
   }));
 
   return (

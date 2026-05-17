@@ -1,3 +1,4 @@
+import { memo, useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
@@ -8,11 +9,10 @@ import Animated, {
   withSequence,
   withTiming
 } from "react-native-reanimated";
-import { useEffect } from "react";
 
 import { colors, gradients } from "@/theme";
 
-export function AmbientBackground() {
+export const AmbientBackground = memo(function AmbientBackground() {
   const pulse = useSharedValue(0);
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export function AmbientBackground() {
       />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   grid: {

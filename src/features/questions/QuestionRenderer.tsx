@@ -1,3 +1,5 @@
+import { memo } from "react";
+
 import { MatchingQuestion } from "@/components/questions/matching/MatchingQuestion";
 import { MultipleChoiceQuestion } from "@/components/questions/multiple-choice/MultipleChoiceQuestion";
 import { SortingQuestion } from "@/components/questions/sorting/SortingQuestion";
@@ -12,7 +14,7 @@ type Props = {
   onSortingDragActiveChange?: (active: boolean) => void;
 };
 
-export function QuestionRenderer({ disabled, isAnswered, question, selectedOptionId, onAnswer, onSortingDragActiveChange }: Props) {
+export const QuestionRenderer = memo(function QuestionRenderer({ disabled, isAnswered, question, selectedOptionId, onAnswer, onSortingDragActiveChange }: Props) {
   switch (question.type) {
     case "multiple-choice":
       return (
@@ -39,4 +41,4 @@ export function QuestionRenderer({ disabled, isAnswered, question, selectedOptio
     default:
       return null;
   }
-}
+});

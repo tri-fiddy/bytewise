@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeInUp } from "react-native-reanimated";
 
@@ -14,6 +15,10 @@ type Props = {
 };
 
 export function MultipleChoiceQuestion({ question, disabled, selectedOptionId, isAnswered, onAnswer }: Props) {
+  const handlePressOption = useCallback((optionId: string) => {
+    onAnswer(optionId === question.correctOptionId, optionId);
+  }, [onAnswer, question.correctOptionId]);
+
   return (
     <View style={styles.stack}>
       {question.options.map((option, index) => {
@@ -35,7 +40,7 @@ export function MultipleChoiceQuestion({ question, disabled, selectedOptionId, i
               disabled={disabled || isAnswered}
               option={option}
               state={state}
-              onPress={(optionId) => onAnswer(optionId === question.correctOptionId, optionId)}
+              onPress={handlePressOption}
             />
           </Animated.View>
         );
