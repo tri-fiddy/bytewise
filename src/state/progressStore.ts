@@ -47,12 +47,7 @@ const guestBootstrapStreak = {
   lastLearningDate: undefined
 };
 
-const initialCompletedRoomIds = [
-  "orientation-lobby",
-  "orientation-controls",
-  "orientation-ascender",
-  "syntax-signals"
-];
+const initialCompletedRoomIds: string[] = [];
 
 const initialRoomResults = initialCompletedRoomIds.reduce<Record<string, RoomResult>>((results, roomId) => {
   results[roomId] = {
@@ -74,7 +69,7 @@ function toErrorMessage(error: unknown) {
 
 export const useProgressStore = create<ProgressState>((set, get) => ({
   ...guestBootstrapStreak,
-  currentFloorId: "syntax",
+  currentFloorId: "introduction-to-system-design",
   completedRoomIds: initialCompletedRoomIds,
   lessonAttemptHistory: [],
   roomResults: initialRoomResults,

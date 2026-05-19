@@ -4,6 +4,8 @@
 
 This document defines the implementation order for Bytewise.
 
+The first Course/Building is **System Design Interview Preparation**. Course content should focus on interview structure, distributed systems fundamentals, non-functional requirements, capacity estimation, and core building blocks before any real-world product design walkthroughs.
+
 The philosophy:
 
 1. Build scaffolding first
@@ -173,6 +175,7 @@ Create immersive transition into a floor.
 * Learning objectives
 * Estimated completion
 * Progress metrics
+* Optional Read More / Briefing surface
 * CTA button
 
 ---
@@ -184,8 +187,24 @@ Create immersive transition into a floor.
   FloorHero.tsx
   LearningObjectives.tsx
   ProgressStats.tsx
+  FloorBriefingPreview.tsx
+  FloorBriefingSheet.tsx
   EnterFloorButton.tsx
 ```
+
+---
+
+## Reading / Literature Flow
+
+The Floor Preview may expose optional reading before room entry.
+
+Rules:
+
+* Reading is optional and must never block the Enter Floor CTA.
+* Briefings should be short, original, and scoped to the floor's topic tags.
+* Reading content and room questions must share source topic tags and learning objectives.
+* A briefing should teach vocabulary, tradeoffs, or mental models that are directly tested by rooms on that floor.
+* Do not add decorative lore or disconnected reading that is not represented in the question bank.
 
 ---
 
@@ -259,6 +278,7 @@ Prepare player before entering lesson.
 * Objectives panel
 * Rewards panel
 * Difficulty indicator
+* 10+ planned challenges per room
 * Start lesson CTA
 
 ---
@@ -356,6 +376,17 @@ Implement reusable question systems.
 * Correct/wrong states
 * Haptic response
 * Streak-safe completion feedback
+* Plausible distractors that reflect real misconceptions or incomplete tradeoffs
+* Explanations that clarify why the correct answer is stronger and why distractors fail
+
+## System Design Interaction Patterns
+
+Use multiple choice for:
+
+* Tradeoff judgment
+* Requirement classification
+* Best next interview move
+* Choosing between plausible architecture constraints
 
 ---
 
@@ -379,6 +410,15 @@ Implement reusable question systems.
 * First wrong pair retries
 * Second wrong pair fails the question
 
+## System Design Interaction Patterns
+
+Use matching for:
+
+* Component-to-role mapping
+* Failure-to-mitigation mapping
+* Metric-to-meaning mapping
+* Storage or communication pattern fit
+
 ---
 
 # 7C — Sort Order Questions
@@ -398,6 +438,30 @@ Implement reusable question systems.
 * Drag and reorder
 * Snap physics
 * Auto validation
+
+## System Design Interaction Patterns
+
+Use sort order for:
+
+* Interview flow
+* Request lifecycle
+* Scaling sequence
+* Debugging and incident-response sequence
+
+---
+
+# PHASE 7D — FUTURE SYSTEM DESIGN INTERACTIONS
+
+## Goal
+
+Add richer interactions once the foundational question engine is stable.
+
+## Candidate Interactions
+
+* Diagram assembly for placing components and data flows
+* Capacity estimate sliders or steppers
+* Architecture critique cards
+* Scenario-based boss rooms that combine requirements, estimates, components, and tradeoffs
 
 ---
 
@@ -447,6 +511,7 @@ Make lessons replayable, rewarding, and mastery-based before scaling content.
 
 * Daily streak tracking
 * Lesson completion requires all questions answered correctly
+* Rooms target 10+ challenges so completion feels meaningful
 * Missed questions are queued again at the end of the lesson
 * Missed questions are saved to a practice bank
 * Lesson attempt history
@@ -460,6 +525,7 @@ Make lessons replayable, rewarding, and mastery-based before scaling content.
 * Incorrect questions should reappear at the end of the active lesson attempt.
 * Missed questions should be persisted for future Training practice.
 * Streak progress should be updated from completed learning activity, not screen navigation.
+* UI components render interactions; hooks, stores, services, and feature modules own mastery, retries, streaks, and missed-question persistence.
 
 ---
 
@@ -558,7 +624,52 @@ Create:
 
 ---
 
-# PHASE 12 — POLISH PASS
+# PHASE 12 — SYSTEM DESIGN CONTENT BACKBONE
+
+## Goal
+
+Create the source of truth for the System Design Interview Preparation building before scaling the question bank.
+
+## Deliverables
+
+* Typed JSON-compatible content manifest under `src/content/system-design-interview/`
+* Floor and room topic tags shared by readings and questions
+* Original floor briefing prompts
+* Question-generation guidance per room
+* Validation rules for room density and answer quality
+
+## Content Scope
+
+Use the public Educative/Grokking course map only as topic scaffolding. Do not copy lesson text, examples, explanations, or answer choices.
+
+Canonical floors and room counts:
+
+* Introduction to System Design: 11 rooms
+* Distributed Systems Fundamentals: 13 rooms
+* Core Building Blocks: 28 rooms
+* System Design Trade-offs: 12 rooms
+* Modern / Advanced Topics: 7 rooms
+
+Each listed topic in the canonical product map is a Room. Preserve overlapping concepts as separate rooms when named separately, such as Caching, Client caching, CDN caching, Distributed caching, and Content Delivery Networks (CDNs).
+
+Real-world product design problems remain out of scope for this phase.
+
+## Validation Plan
+
+Add content validation tests once generated question data exists:
+
+* The manifest has exactly 5 floors.
+* The manifest has exactly 71 rooms.
+* Each room has 10+ questions.
+* Each question references valid floor or room topic tags.
+* Multiple choice questions have at least three plausible options.
+* Reading tags overlap with room question tags.
+* Explanations address why the correct answer wins and why distractors fail.
+* Old temporary floor titles do not appear.
+
+---
+
+# PHASE 13 — POLISH PASS
 
 ## Goals
 
@@ -573,7 +684,7 @@ Create:
 
 ---
 
-# PHASE 13 — PERFORMANCE OPTIMIZATION
+# PHASE 14 — PERFORMANCE OPTIMIZATION
 
 ## Goals
 
@@ -584,7 +695,7 @@ Create:
 
 ---
 
-# PHASE 14 — STREAK RETENTION
+# PHASE 15 — STREAK RETENTION
 
 ## Features
 
@@ -594,7 +705,7 @@ Create:
 
 ---
 
-# PHASE 15 — STREAK DATA BACKBONE
+# PHASE 16 — STREAK DATA BACKBONE
 
 ## Goal
 
@@ -627,7 +738,7 @@ The app has strong frontend scaffolding, but streaks are not yet durable or user
 
 ---
 
-# PHASE 16 — STREAK COMPLETION PIPELINE
+# PHASE 17 — STREAK COMPLETION PIPELINE
 
 ## Goal
 
@@ -706,3 +817,5 @@ Validate on iOS and web:
 * Architecture diagrams
 * Timed blitz modes
 * Boss battle assessments
+* Capacity estimate sliders
+* Architecture critique challenges

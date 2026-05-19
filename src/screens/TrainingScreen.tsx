@@ -69,6 +69,11 @@ export function TrainingScreen() {
         title: "Mistake Bank",
         subtitle: "Replay recent misses.",
         objective: "Clear stored mistakes through mastery practice.",
+        objectives: [
+          "Clear stored mistakes through mastery practice.",
+          "Review the explanations that previously exposed a misconception."
+        ],
+        topicTags: ["practice", "mistakes"],
         status: "active",
         progress: 0,
         estimatedDuration: "4 min",

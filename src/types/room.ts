@@ -7,6 +7,8 @@ export type Room = {
   title: string;
   subtitle: string;
   objective: string;
+  objectives: string[];
+  topicTags: string[];
   status: RoomStatus;
   progress: number;
   estimatedDuration: string;

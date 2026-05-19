@@ -119,6 +119,13 @@ export const RoomCard = memo(function RoomCard({ room, index, cardWidth, scrollX
 
         <Text style={[styles.title, locked && styles.lockedText]} numberOfLines={2}>{room.title}</Text>
         <Text style={[styles.subtitle, locked && styles.lockedText]} numberOfLines={2}>{room.subtitle}</Text>
+        <View style={styles.tagRow}>
+          {room.topicTags.slice(0, 2).map((tag) => (
+            <View key={tag} style={styles.tagPill}>
+              <Text style={styles.tagText} numberOfLines={1}>{tag}</Text>
+            </View>
+          ))}
+        </View>
 
         <View style={styles.metaGrid}>
           <View style={styles.metaItem}>
@@ -135,7 +142,7 @@ export const RoomCard = memo(function RoomCard({ room, index, cardWidth, scrollX
           </View>
         </View>
 
-        <Text style={styles.objective} numberOfLines={2}>{room.objective}</Text>
+        <Text style={styles.objective} numberOfLines={2}>{room.objectives[1] ?? room.objective}</Text>
         <FloorProgressIndicator progress={room.progress} locked={locked} active={active} />
       </LinearGradient>
     </AnimatedPressable>
@@ -247,6 +254,29 @@ const styles = StyleSheet.create({
     lineHeight: typography.lineHeight.body,
     fontWeight: "700",
     textAlign: "center",
+    letterSpacing: 0
+  },
+  tagRow: {
+    marginTop: spacing.sm,
+    minHeight: 28,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: spacing.xs
+  },
+  tagPill: {
+    maxWidth: 132,
+    height: 26,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border.soft,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    justifyContent: "center",
+    paddingHorizontal: spacing.sm
+  },
+  tagText: {
+    color: colors.text.muted,
+    fontSize: typography.size.caption,
+    fontWeight: "800",
     letterSpacing: 0
   },
   metaGrid: {

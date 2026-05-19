@@ -25,6 +25,101 @@ The core navigation metaphor:
 * Lessons = Rooms
 * Questions = Challenges inside rooms
 
+## First Course / Building
+
+The first Bytewise Course/Building is **System Design Interview Preparation**.
+
+This building should help learners reason and communicate like strong system design interview candidates, not merely memorize component definitions.
+
+Primary floor scope:
+
+Each bullet under a canonical floor is a Room.
+
+1. **Introduction to System Design**
+   * What is System Design?
+   * Why System Design matters
+   * System Design interview overview
+   * How to answer System Design questions
+   * Back-of-the-envelope estimation
+   * Latency calculations
+   * Throughput calculations
+   * Storage estimation
+   * Bandwidth estimation
+   * Functional vs non-functional requirements
+   * Capacity planning basics
+2. **Distributed Systems Fundamentals**
+   * Scalability
+   * Availability
+   * Reliability
+   * Fault tolerance
+   * Consistency
+   * CAP theorem
+   * PACELC theorem
+   * Replication
+   * Partitioning / sharding
+   * Concurrency & atomicity
+   * Consensus
+   * Quorum
+   * Leader election
+3. **Core Building Blocks**
+   * Domain Name System (DNS)
+   * Load Balancers
+   * Caching
+   * Client caching
+   * CDN caching
+   * Distributed caching
+   * Content Delivery Networks (CDNs)
+   * Databases
+   * SQL vs NoSQL
+   * Key-value stores
+   * Wide-column databases
+   * Document databases
+   * Consistent Hashing
+   * Bloom Filters
+   * Data Partitioning
+   * Replication Strategies
+   * Indexes
+   * Proxies
+   * Queues & Messaging Systems
+   * Publish-Subscribe Systems
+   * Rate Limiters
+   * Blob/Object Storage
+   * Distributed Search
+   * Logging Systems
+   * Monitoring & Alerting
+   * Distributed Task Scheduling
+   * Unique ID Generators / Sequencers
+   * Sharded Counters
+4. **System Design Trade-offs**
+   * Strong vs eventual consistency
+   * Stateful vs stateless services
+   * REST vs RPC
+   * Push vs pull
+   * Batch vs stream processing
+   * Synchronous vs asynchronous communication
+   * Vertical vs horizontal scaling
+   * Latency vs throughput
+   * Monoliths vs microservices
+   * Denormalization trade-offs
+   * Caching trade-offs
+   * Availability vs consistency
+5. **Modern / Advanced Topics**
+   * Event-driven architectures
+   * Streaming systems
+   * Geo-distributed systems
+   * Global load balancing
+   * AI/LLM-powered systems
+   * Large-scale observability
+   * Service discovery
+
+Out of scope for the first content pass:
+
+* Real-world product design problem walkthroughs
+* Company-specific interview scripts
+* Copied course text from Educative, Grokking, or any other external source
+
+External course maps may inspire topic organization only. Bytewise literature, questions, explanations, and answer choices must be original.
+
 ---
 
 # Development Philosophy
@@ -202,6 +297,17 @@ JSON-driven lesson definitions.
 
 Questions should be fully data-driven.
 
+The System Design Interview Preparation building should use `src/content/system-design-interview/` as its source-of-truth area for course maps, floor topics, room objectives, reading prompts, question-generation prompts, and validation rules.
+
+Floor and room content should share topic tags across:
+
+* Optional reading/literature
+* Question prompts
+* Answer explanations
+* Practice-bank metadata
+
+Reading and questions must have likeness. If a floor briefing teaches tradeoffs, vocabulary, system components, or mental models, the related room questions should test those same ideas. Do not add decorative reading that is disconnected from the challenge bank.
+
 ---
 
 # Folder Structure
@@ -319,6 +425,7 @@ Purpose:
 * Introduce floor theme
 * Preview lessons/rooms
 * Explain learning objectives
+* Offer optional reading/literature before entering rooms
 
 Features:
 
@@ -326,7 +433,11 @@ Features:
 * Topic summary
 * Progress metrics
 * Estimated completion time
+* Optional "Read More" or "Briefing" surface
 * "Enter Floor" CTA
+
+Important:
+Reading should never block room entry in the first implementation. It should deepen context for learners who want it while preserving the fast Duolingo-like loop.
 
 Transition:
 Elevator doors opening into hallway.
@@ -429,6 +540,13 @@ Features:
 * Shake animation on failure
 * Confetti/glow on success
 
+Question quality requirements:
+
+* Multiple choice questions should test judgment, tradeoffs, requirement classification, or the best next interview move.
+* There should not be throwaway answers.
+* Every wrong option should be plausible and represent a real misconception, incomplete tradeoff, overloaded assumption, or tempting interview mistake.
+* Explanations should clarify why the correct option is stronger and why the distractors fail.
+
 ---
 
 ## Matching
@@ -458,6 +576,8 @@ Lessons should require mastery, not just completion.
 
 Rules:
 
+* Rooms should target 10+ challenges so completing one feels meaningful.
+* Boss and review rooms may mix multiple question types and should feel consequential.
 * Users cannot finish a lesson until all questions are answered correctly.
 * Incorrect questions are re-queued at the end of the active lesson attempt.
 * Missed questions are persisted for later Training practice.
